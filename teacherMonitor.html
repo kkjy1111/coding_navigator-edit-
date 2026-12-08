@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>교사 대시보드 · 코드길라잡이</title>
+  </head>
+  <body class="page-app page-teacher" data-auth="pending">
+    <header class="site-header site-header--app site-header--dark">
+      <div class="container container--wide site-header__inner">
+        <a class="brand" href="/">
+          <img class="brand__mark" src="/favicon.svg" alt="" width="32" height="32" />
+          <span class="brand__name">코드길라잡이</span>
+          <span class="brand__tag">교사</span>
+        </a>
+        <div class="user-chip">
+          <span id="user-avatar" class="user-chip__avatar" aria-hidden="true"></span>
+          <span class="user-chip__text">
+            <strong id="user-name">로그인 확인 중…</strong>
+            <small id="user-email"></small>
+          </span>
+          <a class="button button--small button--outline" href="/">메인으로</a>
+          <button id="logout-button" class="button button--small button--outline" type="button">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="teacher-layout" class="container container--wide app-main teacher-layout" data-sidebar="open">
+      <!-- Left: students + filters -->
+      <aside class="sidebar" aria-label="학생 및 데이터 필터">
+        <div class="sidebar__top">
+          <h2 class="sidebar__title">필터</h2>
+          <button
+            id="sidebar-toggle"
+            class="sidebar__toggle"
+            type="button"
+            aria-expanded="true"
+            aria-controls="sidebar-body"
+            title="메뉴 숨기기"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" /></svg>
+            <span id="sidebar-toggle-label">숨기기</span>
+          </button>
+        </div>
+
+        <div id="sidebar-body" class="sidebar__body">
+          <section class="filter-group">
+            <header class="filter-group__head">
+              <h3>날짜</h3>
+              <span class="filter-group__actions">
+                <button id="dates-all" class="link-button" type="button">전체</button>
+                <button id="dates-none" class="link-button" type="button">해제</button>
+              </span>
+            </header>
+            <p class="filter-group__hint">데이터가 있는 날짜만 표시돼요.</p>
+            <ul id="date-list" class="check-list"></ul>
+            <p id="date-empty" class="empty-text">아직 저장된 데이터가 없어요.</p>
+          </section>
+
+          <section class="filter-group">
+            <header class="filter-group__head">
+              <h3>학생</h3>
+              <span class="filter-group__actions">
+                <button id="users-all" class="link-button" type="button">전체</button>
+                <button id="users-none" class="link-button" type="button">해제</button>
+              </span>
+            </header>
+            <p class="filter-group__hint">선택한 날짜에 기록이 있는 학생이에요.</p>
+            <ul id="user-list" class="check-list"></ul>
+            <p id="user-empty" class="empty-text">날짜를 선택하면 학생이 표시돼요.</p>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Right: records -->
+      <main class="teacher-main">
+        <div class="app-intro">
+          <p class="eyebrow"><span class="mono">&gt;_</span> 교사 대시보드</p>
+          <h1>학생들의 학습 현황</h1>
+          <p id="filter-summary" class="filter-summary">날짜를 선택해 주세요.</p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <span class="stat-card__label">학생 수</span>
+            <strong id="stat-students" class="stat-card__value mono">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__label">오류 피드백</span>
+            <strong id="stat-questions" class="stat-card__value mono">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__label">학습 분석</span>
+            <strong id="stat-analyses" class="stat-card__value mono">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__label">프로젝트 가이드</span>
+            <strong id="stat-projects" class="stat-card__value mono">0</strong>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="단계별 기록">
+          <button class="tab" role="tab" id="tab-questions" aria-controls="panel-questions" aria-selected="true">
+            <span class="tab__num mono">01</span> 오류 피드백 <span id="count-questions" class="tab__count">0</span>
+          </button>
+          <button class="tab" role="tab" id="tab-analyses" aria-controls="panel-analyses" aria-selected="false" tabindex="-1">
+            <span class="tab__num mono">02</span> 학습 분석 <span id="count-analyses" class="tab__count">0</span>
+          </button>
+          <button class="tab" role="tab" id="tab-projects" aria-controls="panel-projects" aria-selected="false" tabindex="-1">
+            <span class="tab__num mono">03</span> 프로젝트 가이드 <span id="count-projects" class="tab__count">0</span>
+          </button>
+        </div>
+
+        <section class="panel" role="tabpanel" id="panel-questions" aria-labelledby="tab-questions">
+          <div class="panel__head">
+            <h2>오류 피드백 기록</h2>
+            <p>학생이 붙여넣은 오류 코드와 질문, 길라잡이가 준 힌트를 확인합니다.</p>
+          </div>
+          <div id="list-questions" class="record-list"></div>
+          <p id="empty-questions" class="empty-text">선택한 조건에 해당하는 기록이 없어요.</p>
+        </section>
+
+        <section class="panel" role="tabpanel" id="panel-analyses" aria-labelledby="tab-analyses" hidden>
+          <div class="panel__head">
+            <h2>학습 분석 기록</h2>
+            <p>학생이 받은 강점·보완점 분석 결과를 확인합니다.</p>
+          </div>
+          <div id="list-analyses" class="record-list"></div>
+          <p id="empty-analyses" class="empty-text">선택한 조건에 해당하는 기록이 없어요.</p>
+        </section>
+
+        <section class="panel" role="tabpanel" id="panel-projects" aria-labelledby="tab-projects" hidden>
+          <div class="panel__head">
+            <h2>프로젝트 가이드 기록</h2>
+            <p>'코드 가이드라인 만들기'로 제출된 계획서와 '현재 상태 제출'로 보낸 단계별 체크 현황을 확인합니다.</p>
+          </div>
+          <div id="list-projects" class="record-list"></div>
+          <p id="empty-projects" class="empty-text">선택한 조건에 해당하는 기록이 없어요.</p>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

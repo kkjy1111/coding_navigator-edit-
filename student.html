@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>학생 학습 공간 · 코드길라잡이</title>
+  </head>
+  <body class="page-app" data-auth="pending">
+    <header class="site-header site-header--app">
+      <div class="container site-header__inner">
+        <a class="brand" href="/">
+          <img class="brand__mark" src="/favicon.svg" alt="" width="32" height="32" />
+          <span class="brand__name">코드길라잡이</span>
+          <span class="brand__tag">학생</span>
+        </a>
+        <div class="user-chip">
+          <span id="user-avatar" class="user-chip__avatar" aria-hidden="true"></span>
+          <span class="user-chip__text">
+            <strong id="user-name">로그인 확인 중…</strong>
+            <small id="user-email"></small>
+          </span>
+          <a class="button button--small button--outline" href="/">메인으로</a>
+          <button id="logout-button" class="button button--small button--outline" type="button">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container app-main">
+      <!-- Title + AI connection status on one line -->
+      <div class="student-top">
+        <div class="app-intro student-top__intro">
+          <p class="eyebrow"><span class="mono">&gt;_</span> 학생 학습 공간</p>
+          <h1>오늘은 무엇을 해결해 볼까요?</h1>
+        </div>
+
+        <section class="ai-status" aria-live="polite">
+          <span class="ai-status__title">AI 연결</span>
+          <span id="ai-status-badge" class="status-badge" data-state="missing">
+            <span class="status-badge__dot" aria-hidden="true"></span>
+            <span id="ai-status-label">키 미설정</span>
+          </span>
+          <p id="ai-status-detail" class="ai-status__detail"></p>
+          <button id="ai-status-retry" class="button button--small button--outline" type="button" hidden>다시 확인</button>
+        </section>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="학생 활동">
+        <button class="tab" role="tab" id="tab-feedback" aria-controls="panel-feedback" aria-selected="true">
+          <span class="tab__num mono">01</span> 오류 피드백
+        </button>
+        <button class="tab" role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">
+          <span class="tab__num mono">02</span> 학습 분석
+        </button>
+        <button class="tab" role="tab" id="tab-project" aria-controls="panel-project" aria-selected="false" tabindex="-1">
+          <span class="tab__num mono">03</span> 프로젝트 가이드
+        </button>
+      </div>
+
+      <!-- 01. Error feedback -->
+      <section class="panel" role="tabpanel" id="panel-feedback" aria-labelledby="tab-feedback">
+        <div class="panel__head">
+          <h2>오류 코드 피드백</h2>
+          <p>오류가 난 코드와 오류 메시지를 붙여넣으면 어디를 살펴봐야 할지 힌트를 받을 수 있어요. 정답 코드는 바로 알려주지 않아요.</p>
+          <p class="quota-note">
+            <span>질문은 <strong>하루에 3번</strong>까지 할 수 있어요. 힌트를 보고 충분히 고민한 뒤 질문해 주세요.</span>
+            <span id="fb-quota" class="quota-pill">오늘 남은 질문 3 / 3회</span>
+          </p>
+        </div>
+
+        <div class="split">
+          <form id="feedback-form" class="form-stack" novalidate>
+            <div class="field">
+              <label class="field__label" for="fb-code">오류가 난 코드 <span class="badge-required">필수</span></label>
+              <div class="code-editor">
+                <pre id="fb-code-lines" class="code-editor__gutter" aria-hidden="true">1</pre>
+                <textarea
+                  id="fb-code"
+                  class="code-editor__input"
+                  rows="12"
+                  wrap="off"
+                  spellcheck="false"
+                  autocomplete="off"
+                  maxlength="1000"
+                  placeholder="여기에 코드를 붙여넣으세요.&#10;&#10;예)&#10;for i in range(5)&#10;    print(i)"
+                ></textarea>
+              </div>
+              <span id="fb-code-count" class="field__hint">0 / 1000자</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="fb-error">오류 메시지 <span class="badge-optional">선택</span></label>
+              <textarea
+                id="fb-error"
+                class="input input--code"
+                rows="4"
+                spellcheck="false"
+                maxlength="3000"
+                placeholder="예) SyntaxError: expected ':'"
+              ></textarea>
+            </div>
+            <div class="field">
+              <label class="field__label" for="fb-question">궁금한 점 <span class="badge-optional">선택</span></label>
+              <input id="fb-question" class="input" type="text" maxlength="300" placeholder="예) 왜 3번째 줄에서 오류가 나는지 모르겠어요." />
+            </div>
+            <div class="form-actions">
+              <button id="fb-clear" class="button button--outline" type="button">지우기</button>
+              <button id="fb-submit" class="button button--primary" type="submit" disabled>힌트 받기</button>
+            </div>
+            <p id="fb-note" class="form-note"></p>
+          </form>
+
+          <div id="fb-result" class="result-card" aria-live="polite">
+            <div class="result-empty">
+              <span class="result-empty__icon" aria-hidden="true">💡</span>
+              <strong>길라잡이의 힌트가 여기에 나타나요</strong>
+              <p>정답 코드 대신, 스스로 오류를 찾아 고칠 수 있도록 살펴볼 곳과 생각해 볼 질문을 알려 드려요.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. Learning analysis -->
+      <section class="panel" role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" hidden>
+        <div class="panel__head">
+          <h2>나의 학습 분석</h2>
+          <p>그동안 했던 질문을 바탕으로 나의 강점과 보완할 점을 분석해 드려요.</p>
+        </div>
+
+        <div class="stat-grid stat-grid--3">
+          <div class="stat-card">
+            <span class="stat-card__label">전체 질문 수</span>
+            <strong id="an-count" class="stat-card__value mono">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__label">최근 질문</span>
+            <strong id="an-last" class="stat-card__value stat-card__value--small">–</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__label">자주 나온 개념</span>
+            <div id="an-concepts" class="chips"><span class="chips__empty">–</span></div>
+          </div>
+        </div>
+
+        <div class="split split--wide-right">
+          <section class="card">
+            <header class="card__head">
+              <h3>학습 분석</h3>
+              <button id="an-submit" class="button button--primary button--small" type="button" disabled>학습 분석 받기</button>
+            </header>
+            <p id="an-note" class="form-note"></p>
+            <div id="an-result" aria-live="polite">
+              <div class="result-empty result-empty--compact">
+                <span class="result-empty__icon" aria-hidden="true">📊</span>
+                <p>질문 기록이 쌓이면 '학습 분석 받기'로 나의 강점과 보완할 점을 확인해 보세요.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <header class="card__head">
+              <h3>나의 질문 기록</h3>
+              <span id="history-count" class="card__meta"></span>
+            </header>
+            <ol id="history-list" class="history"></ol>
+            <p id="history-empty" class="empty-text">아직 질문 기록이 없어요. '오류 피드백'에서 힌트를 받으면 여기에 쌓여요.</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- 03. Project guide -->
+      <section class="panel panel--project" role="tabpanel" id="panel-project" aria-labelledby="tab-project" hidden>
+        <div class="panel__head">
+          <h2>내 프로젝트 계획서</h2>
+          <p>만들고 싶은 프로그램을 차근차근 적어 주면, 길라잡이가 어떤 순서로 만들면 좋을지 안내해 줘요. 코드는 여러분이 직접 써요!</p>
+        </div>
+
+        <div class="project-layout">
+          <!-- Plan form -->
+          <form id="project-form" class="plan-card" novalidate>
+            <div class="plan-field">
+              <label class="plan-field__label" for="pj-title">프로젝트 이름</label>
+              <input id="pj-title" class="plan-input" type="text" maxlength="60" placeholder="예) 오늘 뭐 먹지? 급식 추천 프로그램" />
+            </div>
+
+            <div class="plan-field">
+              <label class="plan-field__label" for="pj-about">① 어떤 프로그램인가요? <span class="plan-field__hint">한두 문장으로</span></label>
+              <textarea id="pj-about" class="plan-input" rows="3" maxlength="500" placeholder="예) 기분을 입력하면 기분에 맞는 메뉴를 랜덤으로 추천해 주는 프로그램이에요."></textarea>
+            </div>
+
+            <div class="plan-row">
+              <div class="plan-field">
+                <label class="plan-field__label" for="pj-input">② 입력 <span class="plan-field__hint">사용자가 넣는 것</span></label>
+                <textarea id="pj-input" class="plan-input" rows="3" maxlength="400" placeholder="예) 지금 기분 (행복 / 피곤 / 배고픔)"></textarea>
+              </div>
+              <div class="plan-field">
+                <label class="plan-field__label" for="pj-output">③ 출력 <span class="plan-field__hint">화면에 보여 줄 것</span></label>
+                <textarea id="pj-output" class="plan-input" rows="3" maxlength="400" placeholder="예) 추천 메뉴 이름"></textarea>
+              </div>
+            </div>
+
+            <div class="plan-field">
+              <label class="plan-field__label" for="pj-variables">④ 필요한 변수와 자료형 <span class="plan-field__hint">이름 – 어떤 값인지 (리스트도 여기에)</span></label>
+              <textarea id="pj-variables" class="plan-input" rows="3" maxlength="600" placeholder="예) mood – 문자열 (사용자가 입력한 기분)&#10;happy_menu – 리스트 (기분별 메뉴 모음)"></textarea>
+            </div>
+
+            <div class="plan-row">
+              <div class="plan-field">
+                <label class="plan-field__label" for="pj-selection">⑤ 선택 구조 <span class="plan-field__hint">~이면 ~한다</span></label>
+                <textarea id="pj-selection" class="plan-input" rows="3" maxlength="400" placeholder="예) 기분이 행복이면 행복 메뉴에서 고른다."></textarea>
+              </div>
+              <div class="plan-field">
+                <label class="plan-field__label" for="pj-loop">⑥ 반복 구조 <span class="plan-field__hint">~하는 동안 계속</span></label>
+                <textarea id="pj-loop" class="plan-input" rows="3" maxlength="400" placeholder="예) 사용자가 &quot;응&quot;이라고 대답하는 동안 계속 추천한다."></textarea>
+              </div>
+            </div>
+
+            <div class="plan-field">
+              <label class="plan-field__label" for="pj-nested">⑦ 중첩 제어 구조 <span class="plan-field__hint">선택 · 반복 안에 선택이 들어가는 등 겹치는 구조가 있다면</span></label>
+              <textarea id="pj-nested" class="plan-input plan-input--optional" rows="2" maxlength="400" placeholder="예) 반복하는 동안 매번 기분을 확인해서(선택) 메뉴를 고른다"></textarea>
+            </div>
+
+            <div class="plan-field">
+              <label class="plan-field__label" for="pj-worries">⑧ 걱정되는 부분 <span class="plan-field__hint">선택</span></label>
+              <input id="pj-worries" class="plan-input" type="text" maxlength="200" placeholder="예) 리스트에서 랜덤으로 하나 고르는 걸 어떻게 하는지 잘 모르겠어요" />
+            </div>
+
+            <p id="pj-note" class="plan-card__note plan-card__note--warn"></p>
+            <button id="pj-submit" class="button button--sky" type="submit" disabled>
+              <svg class="button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v2H3V5zm0 6h12v2H3v-2zm0 6h8v2H3v-2zm14.5-6.5L21 14l-3.5 3.5-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4z" /></svg>
+              <span id="pj-submit-label">코드 가이드라인 만들기</span>
+            </button>
+            <p class="plan-card__note">
+              가이드라인은 <strong>하루에 3번</strong>(처음 만들기 + 다시 만들기 2번)까지 만들 수 있어요.
+              <span id="pj-quota" class="quota-pill quota-pill--sky">오늘 남은 횟수 3 / 3회</span>
+            </p>
+            <p class="plan-card__note">계획서는 선생님께 자동으로 제출돼요</p>
+          </form>
+
+          <!-- Guide / self-check -->
+          <section class="guide-col" aria-live="polite">
+            <header class="guide-head">
+              <h3>길라잡이의 안내 · 자기점검표</h3>
+              <span id="guide-progress-text" class="guide-badge" hidden></span>
+            </header>
+            <p class="guide-howto">
+              <span class="guide-howto__demo" aria-hidden="true">1</span>
+              <span>
+                <strong>단계를 끝냈으면 번호 동그라미를 눌러 체크해요!</strong>
+                <small>1단계부터 순서대로 하나씩 완료하고 체크하세요. 다시 누르면 체크가 풀려요.</small>
+              </span>
+            </p>
+
+            <div id="guide-modules" class="module-card" hidden>
+              <h4 class="module-card__title">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5zm6 3h2v3h3v2h-3v3h-2v-3H8v-2h3V8z" /></svg>
+                이 프로젝트에 쓸 수 있는 모듈
+              </h4>
+              <p class="module-card__desc">모듈은 파이썬이 미리 만들어 둔 도구 상자예요. 코드 맨 윗줄에 아래처럼 적으면 쓸 수 있어요.</p>
+              <ul id="guide-module-list" class="module-list"></ul>
+            </div>
+
+            <ol id="guide-steps" class="step-list"></ol>
+
+            <div id="guide-empty" class="guide-empty">
+              <span class="guide-empty__icon" aria-hidden="true">🧭</span>
+              <p>왼쪽 계획서를 채우고 '코드 가이드라인 만들기'를 누르면<br />길라잡이의 단계별 안내가 여기에 나타나요.</p>
+            </div>
+
+            <footer id="guide-footer" class="guide-footer" hidden>
+              <p id="guide-submitted" class="guide-footer__text">아직 제출하지 않았어요.</p>
+              <button id="guide-submit" class="button button--sky-outline" type="button">현재 상태 제출</button>
+            </footer>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

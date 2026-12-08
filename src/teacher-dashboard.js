@@ -1,0 +1,355 @@
+// Teacher dashboard: date / student filters (left sidebar) + records by step with delete buttons.
+// Data: Firestore collections questions / analyses / projectLogs (live updates).
+import { deleteRecord, storeErrorMessage, subscribeAllRecords } from './store.js'
+import { PLAN_FIELDS } from './plan-fields.js'
+import { renderMarkdown } from './markdown.js'
+import { chips, el } from './dom.js'
+import { showToast } from './toast.js'
+
+const STEPS = [
+  { key: 'questions', collection: 'questions', label: '오류 피드백' },
+  { key: 'analyses', collection: 'analyses', label: '학습 분석' },
+  { key: 'projects', collection: 'projectLogs', label: '프로젝트 가이드' },
+]
+const SIDEBAR_KEY = 'codeguide:teacher-sidebar'
+
+// ---------- date helpers (local time) ----------
+
+const pad = (n) => String(n).padStart(2, '0')
+
+function dateKey(iso) {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+function timeText(iso) {
+  const d = new Date(iso)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function dateLabel(key) {
+  const [y, m, d] = key.split('-').map(Number)
+  const day = '일월화수목금토'[new Date(y, m - 1, d).getDay()]
+  return `${y}. ${m}. ${d}. (${day})`
+}
+
+const userName = (r) => r.name || r.email || '이름 없음'
+/** "사용자 이름 (날짜, 시간)" */
+const recordTitle = (r) => `${userName(r)} (${dateKey(r.createdAt)}, ${timeText(r.createdAt)})`
+
+export function setupTeacherDashboard() {
+  const els = {
+    layout: document.querySelector('#teacher-layout'),
+    toggle: document.querySelector('#sidebar-toggle'),
+    toggleLabel: document.querySelector('#sidebar-toggle-label'),
+    dateList: document.querySelector('#date-list'),
+    dateEmpty: document.querySelector('#date-empty'),
+    userList: document.querySelector('#user-list'),
+    userEmpty: document.querySelector('#user-empty'),
+    summary: document.querySelector('#filter-summary'),
+    stats: {
+      students: document.querySelector('#stat-students'),
+      questions: document.querySelector('#stat-questions'),
+      analyses: document.querySelector('#stat-analyses'),
+      projects: document.querySelector('#stat-projects'),
+    },
+  }
+
+  let records = { questions: [], analyses: [], projectLogs: [] }
+  let selectedDates = new Set()
+  const excludedUsers = new Set()
+  const openIds = new Set() // keep opened records open when the list re-renders
+  let firstLoad = true
+
+  const allRecords = () => STEPS.flatMap((step) => records[step.collection])
+  const inSelectedDates = (r) => selectedDates.has(dateKey(r.createdAt))
+  const visible = (r) => inSelectedDates(r) && !excludedUsers.has(r.uid)
+
+  // ---------- sidebar: collapse / expand ----------
+
+  function setSidebar(open) {
+    els.layout.dataset.sidebar = open ? 'open' : 'collapsed'
+    els.toggle.setAttribute('aria-expanded', String(open))
+    els.toggleLabel.textContent = open ? '숨기기' : '펼치기'
+    els.toggle.title = open ? '메뉴 숨기기' : '메뉴 펼치기'
+    els.toggle.setAttribute('aria-label', els.toggle.title) // the text label is hidden when collapsed
+    localStorage.setItem(SIDEBAR_KEY, open ? 'open' : 'collapsed')
+  }
+
+  els.toggle.addEventListener('click', () => setSidebar(els.layout.dataset.sidebar !== 'open'))
+  setSidebar(localStorage.getItem(SIDEBAR_KEY) !== 'collapsed')
+
+  // ---------- sidebar: dates ----------
+
+  function checkItem({ value, checked, label, meta, onChange }) {
+    const input = el('input')
+    input.type = 'checkbox'
+    input.value = value
+    input.checked = checked
+    input.addEventListener('change', () => onChange(input.checked))
+    const labelNodes = [].concat(label)
+    return el('li', '', '', el('label', 'check-row', '', input, el('span', 'check-row__label', '', ...labelNodes), el('span', 'check-row__meta', meta)))
+  }
+
+  function renderDates() {
+    const counts = new Map()
+    for (const r of allRecords()) counts.set(dateKey(r.createdAt), (counts.get(dateKey(r.createdAt)) ?? 0) + 1)
+    const keys = [...counts.keys()].sort().reverse()
+
+    // First load: show the most recent day. Afterwards keep the teacher's choice.
+    if (firstLoad && keys.length) {
+      selectedDates = new Set([keys[0]])
+      firstLoad = false
+    }
+    selectedDates = new Set([...selectedDates].filter((k) => counts.has(k)))
+
+    els.dateList.replaceChildren(
+      ...keys.map((key) =>
+        checkItem({
+          value: key,
+          checked: selectedDates.has(key),
+          label: dateLabel(key),
+          meta: `${counts.get(key)}건`,
+          onChange: (checked) => {
+            if (checked) selectedDates.add(key)
+            else selectedDates.delete(key)
+            renderUsers()
+            renderRecords()
+          },
+        }),
+      ),
+    )
+    els.dateEmpty.hidden = keys.length > 0
+  }
+
+  // ---------- sidebar: students ----------
+
+  function renderUsers() {
+    const users = new Map()
+    for (const r of allRecords().filter(inSelectedDates)) {
+      const u = users.get(r.uid) ?? { uid: r.uid, name: userName(r), email: r.email ?? '', count: 0 }
+      u.count += 1
+      users.set(r.uid, u)
+    }
+    const list = [...users.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    els.userList.replaceChildren(
+      ...list.map((u) =>
+        checkItem({
+          value: u.uid,
+          checked: !excludedUsers.has(u.uid),
+          label: [el('strong', '', u.name), el('small', '', u.email)],
+          meta: `${u.count}건`,
+          onChange: (checked) => {
+            if (checked) excludedUsers.delete(u.uid)
+            else excludedUsers.add(u.uid)
+            renderRecords()
+          },
+        }),
+      ),
+    )
+    els.userEmpty.hidden = list.length > 0
+    els.userEmpty.textContent = selectedDates.size ? '선택한 날짜에 기록이 있는 학생이 없어요.' : '날짜를 선택하면 학생이 표시돼요.'
+  }
+
+  // ---------- records ----------
+
+  function badgeFor(r) {
+    if (r.collection === 'questions') {
+      return (r.errorMessage || '').split('\n').find((line) => line.trim()) || '오류 메시지 없이 질문'
+    }
+    if (r.collection === 'analyses') return `질문 ${r.questionCount ?? 0}개 분석`
+    if (r.submission) return `${r.action ?? '현재 상태 제출'} · ${r.submission.doneCount} / ${r.submission.total}단계`
+    return r.action ?? '코드 가이드라인 만들기'
+  }
+
+  function section(title, ...content) {
+    const nodes = content.filter(Boolean)
+    return nodes.length ? el('section', 'record__section', '', el('h4', '', title), ...nodes) : null
+  }
+
+  function markdownBlock(text) {
+    const box = el('div', 'markdown')
+    renderMarkdown(box, text ?? '')
+    return box
+  }
+
+  function planList(plan) {
+    if (!plan) return null
+    return el(
+      'dl',
+      'plan-list',
+      '',
+      ...PLAN_FIELDS.flatMap((f) => (plan[f.key] ? [el('dt', '', `${f.num} ${f.label}`.trim()), el('dd', '', plan[f.key])] : [])),
+    )
+  }
+
+  function fillBody(body, r) {
+    const meta = r.model ? el('p', 'record__meta', `AI: ${r.provider ?? ''} · ${r.model}`) : null
+    if (r.collection === 'questions') {
+      body.append(
+        ...[
+          section('학생 코드', el('pre', 'code-block', r.code ?? '')),
+          r.errorMessage ? section('오류 메시지', el('pre', 'code-block code-block--error', r.errorMessage)) : null,
+          r.question ? section('궁금한 점', el('p', '', r.question)) : null,
+          section('길라잡이의 힌트', markdownBlock(r.hint)),
+          r.concepts?.length ? section('관련 개념', chips(r.concepts)) : null,
+          meta,
+        ].filter(Boolean),
+      )
+    } else if (r.collection === 'analyses') {
+      body.append(...[section('학습 분석 결과', markdownBlock(r.result)), meta].filter(Boolean))
+    } else {
+      const parts = [section('프로젝트 계획서', planList(r.plan))]
+      if (r.submission) {
+        const percent = r.submission.total ? Math.round((r.submission.doneCount / r.submission.total) * 100) : 0
+        const bar = el('div', 'progress__bar')
+        bar.style.width = `${percent}%`
+        parts.push(
+          section(
+            `길라잡이의 안내 체크 현황 (${r.submission.doneCount} / ${r.submission.total}단계)`,
+            el('div', 'progress', '', bar),
+            el(
+              'ol',
+              'step-status',
+              '',
+              ...r.submission.steps.map((s, i) =>
+                el(
+                  'li',
+                  s.done ? 'is-done' : '',
+                  '',
+                  el('span', 'step-status__mark', s.done ? '✓' : ''),
+                  el('span', 'step-status__num mono', `STEP ${i + 1}`),
+                  el('span', '', s.title),
+                  el('span', 'step-status__state', s.done ? '완료' : '미완료'),
+                ),
+              ),
+            ),
+          ),
+        )
+      } else if (r.guide?.steps?.length) {
+        parts.push(
+          section(
+            `길라잡이의 안내 (${r.guide.steps.length}단계)`,
+            el(
+              'ol',
+              'guide-steps',
+              '',
+              ...r.guide.steps.map((s, i) => el('li', '', '', el('strong', '', `${i + 1}단계 · ${s.title}`), markdownBlock(s.description))),
+            ),
+          ),
+        )
+      }
+      parts.push(meta)
+      body.append(...parts.filter(Boolean))
+    }
+  }
+
+  async function onDelete(r, step, button) {
+    if (!confirm(`${recordTitle(r)}의 '${step.label}' 기록을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`)) return
+    button.disabled = true
+    button.textContent = '삭제 중…'
+    try {
+      await deleteRecord(r.collection, r.id) // the live listener removes it from the list
+      openIds.delete(r.id)
+      showToast('기록을 삭제했어요.')
+    } catch (error) {
+      console.error(error)
+      showToast(`삭제하지 못했어요. ${storeErrorMessage(error)}`, 6000)
+      button.disabled = false
+      button.textContent = '삭제'
+    }
+  }
+
+  function recordCard(r, step) {
+    const open = openIds.has(r.id)
+    const body = el('div', 'record__body')
+    body.hidden = !open
+    if (open) fillBody(body, r)
+
+    const toggle = el(
+      'button',
+      'record__toggle',
+      '',
+      el('span', 'record__avatar', userName(r).slice(0, 1)),
+      el('span', 'record__title', '', el('strong', '', recordTitle(r)), el('small', '', r.email ?? '')),
+      el('span', r.collection === 'questions' ? 'record__badge record__badge--code' : 'record__badge', badgeFor(r)),
+      el('span', 'record__chevron', ''),
+    )
+    toggle.type = 'button'
+    toggle.setAttribute('aria-expanded', String(open))
+    toggle.addEventListener('click', () => {
+      const opening = body.hidden
+      if (opening && !body.childElementCount) fillBody(body, r)
+      body.hidden = !opening
+      toggle.setAttribute('aria-expanded', String(opening))
+      if (opening) openIds.add(r.id)
+      else openIds.delete(r.id)
+    })
+
+    const del = el('button', 'record__delete', '삭제')
+    del.type = 'button'
+    del.setAttribute('aria-label', `${recordTitle(r)} 기록 삭제`)
+    del.addEventListener('click', () => onDelete(r, step, del))
+
+    return el('article', 'record', '', el('header', 'record__head', '', toggle, del), body)
+  }
+
+  function renderRecords() {
+    const students = new Set()
+    for (const step of STEPS) {
+      const list = records[step.collection].filter(visible)
+      list.forEach((r) => students.add(r.uid))
+      document.querySelector(`#list-${step.key}`).replaceChildren(...list.map((r) => recordCard(r, step)))
+      document.querySelector(`#empty-${step.key}`).hidden = list.length > 0
+      document.querySelector(`#count-${step.key}`).textContent = String(list.length)
+      els.stats[step.key].textContent = String(list.length)
+    }
+    els.stats.students.textContent = String(students.size)
+
+    const dates = [...selectedDates].sort().reverse()
+    els.summary.textContent = dates.length
+      ? `${dateLabel(dates[0])}${dates.length > 1 ? ` 외 ${dates.length - 1}일` : ''} · 학생 ${students.size}명의 기록`
+      : '왼쪽에서 날짜를 선택해 주세요.'
+  }
+
+  function renderAll() {
+    renderDates()
+    renderUsers()
+    renderRecords()
+  }
+
+  // ---------- bulk buttons ----------
+
+  document.querySelector('#dates-all').addEventListener('click', () => {
+    selectedDates = new Set(allRecords().map((r) => dateKey(r.createdAt)))
+    renderAll()
+  })
+  document.querySelector('#dates-none').addEventListener('click', () => {
+    selectedDates = new Set()
+    renderAll()
+  })
+  document.querySelector('#users-all').addEventListener('click', () => {
+    excludedUsers.clear()
+    renderUsers()
+    renderRecords()
+  })
+  document.querySelector('#users-none').addEventListener('click', () => {
+    for (const r of allRecords().filter(inSelectedDates)) excludedUsers.add(r.uid)
+    renderUsers()
+    renderRecords()
+  })
+
+  // ---------- data ----------
+
+  els.summary.textContent = '기록을 불러오고 있어요…'
+  subscribeAllRecords(
+    (next) => {
+      records = next
+      renderAll()
+    },
+    (error, name) => {
+      console.error(name, error)
+      els.summary.textContent = `기록을 불러오지 못했어요. ${storeErrorMessage(error)}`
+    },
+  )
+}

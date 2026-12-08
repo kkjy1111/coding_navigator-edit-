@@ -1,0 +1,235 @@
+rules_version = '2';
+
+// 코드길라잡이 Firestore 보안 규칙 (최소 권한)
+// Firebase 콘솔 > Firestore Database > 규칙 탭에 붙여넣고 [게시]하세요.
+//
+// 역할
+// - 비로그인: 아무것도 할 수 없음
+// - 학생(로그인 사용자): 본인 기록 생성, 본인 기록 일부 읽기 (수정·삭제 불가)
+// - 관리자(교사): 아래 isAdmin()의 UID 목록. .env.local 의 VITE_ADMIN_UIDS 와 같게 유지하세요.
+//
+// 하루 사용 횟수 (한국 시간 기준)
+// - 오류 피드백 질문 3번, 코드 가이드라인 만들기 3번
+// - dailyCounts/{UID}_{날짜번호} 문서를 기록과 같은 트랜잭션에서 1씩 올려야만 저장됩니다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- 공통 ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // 관리자(교사) UID 목록
+    function isAdmin() {
+      return signedIn() && request.auth.uid in ['qWhpapzRIQVHQjbv5wKYJ46ZDp62'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function str(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // 본인 UID·이메일로만 저장
+    function ownedByMe(d) {
+      return d.uid == request.auth.uid
+        && d.email == request.auth.token.email
+        && str(d.name, 100);
+    }
+
+    // 저장 시각은 서버 시각이어야 함
+    function createdNow(d) {
+      return d.createdAt == request.time && str(d.clientCreatedAt, 40);
+    }
+
+    function readsOwn() {
+      return signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    function message(m, role, max) {
+      return m is map
+        && m.keys().hasOnly(['role', 'content'])
+        && m.role == role
+        && str(m.content, max);
+    }
+
+    // ---------- 하루 사용 횟수 ----------
+
+    // 한국 시간(UTC+9) 기준 날짜 번호. 앱(store.js)도 같은 방식으로 계산합니다.
+    function kstDay() {
+      return math.floor((request.time.toMillis() + 32400000) / 86400000);
+    }
+
+    function todayCounterId() {
+      return request.auth.uid + '_' + string(kstDay());
+    }
+
+    function counterPath() {
+      return /databases/$(database)/documents/dailyCounts/$(todayCounterId());
+    }
+
+    function countBefore(field) {
+      return exists(counterPath()) ? get(counterPath()).data[field] : 0;
+    }
+
+    // 이번 저장과 함께 오늘의 카운터가 정확히 1 올라가야 함
+    function countIncreased(field) {
+      return getAfter(counterPath()).data[field] == countBefore(field) + 1;
+    }
+
+    function previous(field) {
+      return resource == null ? 0 : resource.data[field];
+    }
+
+    // ---------- 프로젝트 데이터 형식 ----------
+
+    function validPlan(p) {
+      return p is map
+        && p.keys().hasOnly(['title', 'about', 'input', 'output', 'variables', 'selection', 'loop', 'nested', 'worries'])
+        && str(p.get('title', ''), 60)
+        && str(p.get('about', ''), 500)
+        && str(p.get('input', ''), 400)
+        && str(p.get('output', ''), 400)
+        && str(p.get('variables', ''), 600)
+        && str(p.get('selection', ''), 400)
+        && str(p.get('loop', ''), 400)
+        && str(p.get('nested', ''), 400)
+        && str(p.get('worries', ''), 200);
+    }
+
+    function validGuide(g) {
+      return g is map
+        && g.keys().hasOnly(['modules', 'steps'])
+        && g.modules is list && g.modules.size() <= 3
+        && g.steps is list && g.steps.size() >= 1 && g.steps.size() <= 12;
+    }
+
+    function validSubmission(s) {
+      return s is map
+        && s.keys().hasOnly(['submittedAt', 'steps', 'doneCount', 'total'])
+        && str(s.submittedAt, 40)
+        && s.total is int && s.total >= 1 && s.total <= 12
+        && s.doneCount is int && s.doneCount >= 0 && s.doneCount <= s.total
+        && s.steps is list && s.steps.size() == s.total;
+    }
+
+    // ---------- 01 오류 피드백 ----------
+    match /questions/{id} {
+      allow read: if readsOwn() || isAdmin();
+      allow delete: if isAdmin();
+      allow create: if signedIn()
+        && incoming().keys().hasOnly(['uid', 'name', 'email', 'step', 'code', 'errorMessage', 'question', 'hint', 'concepts', 'provider', 'model', 'messages', 'createdAt', 'clientCreatedAt'])
+        && incoming().keys().hasAll(['uid', 'name', 'email', 'step', 'code', 'errorMessage', 'question', 'hint', 'concepts', 'provider', 'model', 'messages', 'createdAt', 'clientCreatedAt'])
+        && ownedByMe(incoming())
+        && createdNow(incoming())
+        && incoming().step == '오류 피드백'
+        && incoming().code is string && incoming().code.size() >= 1 && incoming().code.size() <= 1000
+        && str(incoming().errorMessage, 3000)
+        && str(incoming().question, 300)
+        && str(incoming().hint, 20000)
+        && incoming().concepts is list && incoming().concepts.size() <= 3
+        && str(incoming().provider, 20)
+        && str(incoming().model, 100)
+        && incoming().messages is list && incoming().messages.size() == 2
+        && message(incoming().messages[0], 'user', 16000)
+        && message(incoming().messages[1], 'assistant', 20000)
+        && incoming().messages[1].content == incoming().hint
+        && countIncreased('questions');
+    }
+
+    // ---------- 02 학습 분석 ----------
+    match /analyses/{id} {
+      allow read: if readsOwn() || isAdmin();
+      allow delete: if isAdmin();
+      allow create: if signedIn()
+        && incoming().keys().hasOnly(['uid', 'name', 'email', 'step', 'result', 'questionCount', 'provider', 'model', 'messages', 'createdAt', 'clientCreatedAt'])
+        && incoming().keys().hasAll(['uid', 'name', 'email', 'step', 'result', 'questionCount', 'provider', 'model', 'messages', 'createdAt', 'clientCreatedAt'])
+        && ownedByMe(incoming())
+        && createdNow(incoming())
+        && incoming().step == '학습 분석'
+        && str(incoming().result, 20000)
+        && incoming().questionCount is int && incoming().questionCount >= 1 && incoming().questionCount <= 1000
+        && str(incoming().provider, 20)
+        && str(incoming().model, 100)
+        && incoming().messages is list && incoming().messages.size() == 2
+        && message(incoming().messages[0], 'user', 150000)
+        && message(incoming().messages[1], 'assistant', 20000)
+        && incoming().messages[1].content == incoming().result;
+    }
+
+    // ---------- 03 프로젝트 가이드 (버튼을 누를 때마다 쌓이는 기록) ----------
+
+    // "코드 가이드라인 만들기" — 하루 3번
+    function isGuideLog(d) {
+      return d.keys().hasOnly(['uid', 'name', 'email', 'step', 'action', 'plan', 'guide', 'provider', 'model', 'messages', 'createdAt', 'clientCreatedAt'])
+        && d.keys().hasAll(['uid', 'name', 'email', 'step', 'action', 'plan', 'guide', 'provider', 'model', 'messages', 'createdAt', 'clientCreatedAt'])
+        && d.action == '코드 가이드라인 만들기'
+        && validGuide(d.guide)
+        && str(d.provider, 20)
+        && str(d.model, 100)
+        && d.messages is list && (d.messages.size() == 2 || d.messages.size() == 4)
+        && message(d.messages[0], 'user', 8000)
+        && message(d.messages[1], 'assistant', 20000)
+        && (d.messages.size() == 2
+          || (message(d.messages[2], 'user', 8000) && message(d.messages[3], 'assistant', 20000)))
+        && countIncreased('guides');
+    }
+
+    // "현재 상태 제출" — 횟수 제한 없음
+    function isSubmitLog(d) {
+      return d.keys().hasOnly(['uid', 'name', 'email', 'step', 'action', 'plan', 'submission', 'createdAt', 'clientCreatedAt'])
+        && d.keys().hasAll(['uid', 'name', 'email', 'step', 'action', 'plan', 'submission', 'createdAt', 'clientCreatedAt'])
+        && d.action == '현재 상태 제출'
+        && validSubmission(d.submission);
+    }
+
+    match /projectLogs/{id} {
+      allow read: if isAdmin();
+      allow delete: if isAdmin();
+      allow create: if signedIn()
+        && ownedByMe(incoming())
+        && createdNow(incoming())
+        && incoming().step == '프로젝트 가이드'
+        && validPlan(incoming().plan)
+        && (isGuideLog(incoming()) || isSubmitLog(incoming()));
+    }
+
+    // ---------- 03 프로젝트 가이드 (학생별 최신 상태, 문서 ID = 학생 UID) ----------
+    match /projects/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && incoming().keys().hasOnly(['uid', 'name', 'email', 'step', 'plan', 'guide', 'guideCreatedAt', 'checks', 'submission', 'updatedAt'])
+        && ownedByMe(incoming())
+        && incoming().step == '프로젝트 가이드'
+        && validPlan(incoming().plan)
+        && validGuide(incoming().guide)
+        && str(incoming().guideCreatedAt, 40)
+        && incoming().checks is map && incoming().checks.size() <= 12
+        && (incoming().submission == null || validSubmission(incoming().submission))
+        && incoming().updatedAt == request.time;
+    }
+
+    // ---------- 하루 사용 횟수 카운터 (문서 ID = UID_날짜번호) ----------
+    match /dailyCounts/{counterId} {
+      // 본인의 오늘 카운터만 읽기
+      allow read: if signedIn() && counterId == todayCounterId();
+      // 오늘 카운터만, 한 번에 한 항목을 정확히 1씩, 하루 최대 3까지
+      allow create, update: if signedIn()
+        && counterId == todayCounterId()
+        && incoming().keys().hasOnly(['uid', 'day', 'questions', 'guides'])
+        && incoming().keys().hasAll(['uid', 'day', 'questions', 'guides'])
+        && incoming().uid == request.auth.uid
+        && incoming().day == kstDay()
+        && incoming().questions is int && incoming().guides is int
+        && incoming().questions >= previous('questions') && incoming().questions <= 3
+        && incoming().guides >= previous('guides') && incoming().guides <= 3
+        && (incoming().questions - previous('questions')) + (incoming().guides - previous('guides')) == 1;
+    }
+
+    // 그 외 모든 경로는 거부 (규칙이 없는 경로는 기본적으로 막힘)
+  }
+}
