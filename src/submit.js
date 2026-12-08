@@ -1,5 +1,5 @@
-// 05. Project submission: upload the finished Colab file (.ipynb) -> presentation slides -> send to the teacher.
-// The slides are built from what the student wrote in 04 프로젝트 가이드 (plan + checked steps)
+// 03. Project submission: upload the finished Colab file (.ipynb) -> presentation slides -> send to the teacher.
+// The slides are built from what the student wrote in 02 프로젝트 가이드 (plan + checked steps)
 // and the code in the uploaded file; the deck's format is fixed (src/slides.js).
 import { PLAN_FIELDS } from './plan-fields.js'
 import { addSubmission, getCurrentStudent, getLatestSubmission, getSubmissionFile, storeErrorMessage } from './store.js'
@@ -11,7 +11,7 @@ import { showToast } from './toast.js'
 /**
  * @param {object} options
  * @param {() => Promise<{ plan: object, guide: object | null, checks: object }>} options.getProject
- *   the student's current project (the same object 04 프로젝트 가이드 is editing)
+ *   the student's current project (the same object 02 프로젝트 가이드 is editing)
  */
 export function setupSubmit({ getProject }) {
   const els = {
@@ -79,7 +79,7 @@ export function setupSubmit({ getProject }) {
     )
   }
 
-  /** Read the latest plan / checks from 04 프로젝트 가이드 and redraw. */
+  /** Read the latest plan / checks from 02 프로젝트 가이드 and redraw. */
   async function refresh() {
     try {
       project = await getProject()
@@ -168,7 +168,7 @@ export function setupSubmit({ getProject }) {
   // The print styles (student.css) print one slide per page and nothing else.
   els.print.addEventListener('click', () => window.print())
 
-  // The plan may have changed in 04 프로젝트 가이드 since the last time this tab was open.
+  // The plan may have changed in 02 프로젝트 가이드 since the last time this tab was open.
   els.panel.addEventListener('tabshow', refresh)
 
   // ---------- start ----------

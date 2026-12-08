@@ -1,4 +1,4 @@
-// 04. Project guide: plan (①~⑧) -> AI step-by-step guide -> self-check list -> submit status to teacher.
+// 02. Project guide: plan (①~⑧) -> AI step-by-step guide -> self-check list -> submit status to teacher.
 import { ApiError, aiConfig, generateText } from './api.js'
 import { MIN_PROJECT_STEPS, PROJECT_RETRY_NOTE, PROJECT_SYSTEM, buildProjectPrompt, parseProjectGuide } from './prompts.js'
 import { PLAN_FIELDS } from './plan-fields.js'
@@ -16,6 +16,7 @@ import { onAiReadyChange, reportAiError, reportAiSuccess } from './ai-status.js'
 import { renderMarkdown } from './markdown.js'
 import { el, errorBlock, formatDateTime, loadingBlock } from './dom.js'
 import { showToast } from './toast.js'
+import { setupColabStep } from './colab-step.js'
 
 export async function setupProject() {
   const els = {
@@ -316,6 +317,9 @@ export async function setupProject() {
     })
   }
 
+  // "Colab에서 코드 만들기" card: the file name uses the 프로젝트 이름 typed above.
+  setupColabStep({ titleInput: els.inputs.title })
+
   onAiReadyChange((ready) => {
     aiReady = ready
     update()
@@ -323,6 +327,6 @@ export async function setupProject() {
   renderGuide()
   refreshGuideQuota()
 
-  // 05 프로젝트 제출 builds the slides from the plan and the checks being edited here.
+  // 03 프로젝트 제출 builds the slides from the plan and the checks being edited here.
   return { getDraft: () => draft }
 }

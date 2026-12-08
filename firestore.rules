@@ -22,7 +22,7 @@ service cloud.firestore {
 
     // 관리자(교사) UID 목록
     function isAdmin() {
-      return signedIn() && request.auth.uid in ['qWhpapzRIQVHQjbv5wKYJ46ZDp62'];
+      return signedIn() && request.auth.uid in ['3rg3zrnnchYIISp7g0gB8seRYda2'];
     }
 
     function incoming() {
@@ -116,7 +116,23 @@ service cloud.firestore {
         && s.steps is list && s.steps.size() == s.total;
     }
 
-    // ---------- 02 오류 피드백 ----------
+    // ---------- 01 문제풀기 (학생별 진행 상황, 문서 ID = 학생 UID) ----------
+    // solved: 푼 문제 번호 목록 (예: 'output-1', 'loop-3'), total: 그 개수
+    match /practice/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && incoming().keys().hasOnly(['uid', 'name', 'email', 'step', 'solved', 'total', 'updatedAt'])
+        && incoming().keys().hasAll(['uid', 'name', 'email', 'step', 'solved', 'total', 'updatedAt'])
+        && ownedByMe(incoming())
+        && incoming().step == '문제풀기'
+        && incoming().solved is list && incoming().solved.size() <= 200
+        && incoming().total is int && incoming().total == incoming().solved.size()
+        && incoming().updatedAt == request.time;
+    }
+
+    // ---------- 오류 피드백 ----------
     match /questions/{id} {
       allow read: if readsOwn() || isAdmin();
       allow delete: if isAdmin();
@@ -140,7 +156,7 @@ service cloud.firestore {
         && countIncreased('questions');
     }
 
-    // ---------- 03 학습 분석 ----------
+    // ---------- 학습 분석 ----------
     match /analyses/{id} {
       allow read: if readsOwn() || isAdmin();
       allow delete: if isAdmin();
@@ -160,7 +176,7 @@ service cloud.firestore {
         && incoming().messages[1].content == incoming().result;
     }
 
-    // ---------- 04 프로젝트 가이드 (버튼을 누를 때마다 쌓이는 기록) ----------
+    // ---------- 02 프로젝트 가이드 (버튼을 누를 때마다 쌓이는 기록) ----------
 
     // "코드 가이드라인 만들기" — 하루 3번
     function isGuideLog(d) {
@@ -197,7 +213,7 @@ service cloud.firestore {
         && (isGuideLog(incoming()) || isSubmitLog(incoming()));
     }
 
-    // ---------- 04 프로젝트 가이드 (학생별 최신 상태, 문서 ID = 학생 UID) ----------
+    // ---------- 02 프로젝트 가이드 (학생별 최신 상태, 문서 ID = 학생 UID) ----------
     match /projects/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow create, update: if signedIn()
@@ -213,7 +229,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
     }
 
-    // ---------- 05 프로젝트 제출 ("선생님께 제출"을 누를 때마다 쌓이는 기록) ----------
+    // ---------- 03 프로젝트 제출 ("선생님께 제출"을 누를 때마다 쌓이는 기록) ----------
     // notebook: 학생이 올린 .ipynb에서 코드·설명 셀만 남긴 JSON 글자 (앱의 notebook.js와 같은 길이 제한)
     // 원본 파일은 아래 submissionFiles 에 같은 문서 ID로 함께 저장됩니다.
     match /submissions/{id} {
@@ -231,7 +247,7 @@ service cloud.firestore {
         && incoming().notebook is string && incoming().notebook.size() >= 1 && incoming().notebook.size() <= 250000;
     }
 
-    // ---------- 05 프로젝트 제출: 올린 .ipynb 원본 (문서 ID = submissions 의 문서 ID) ----------
+    // ---------- 03 프로젝트 제출: 올린 .ipynb 원본 (문서 ID = submissions 의 문서 ID) ----------
     // content: 파일 내용 그대로. Firestore 문서 하나는 약 1MB까지만 저장되므로 1,000,000자 이하
     match /submissionFiles/{id} {
       allow read: if readsOwn() || isAdmin();

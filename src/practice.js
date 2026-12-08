@@ -2,6 +2,7 @@
 // The answer is compared with the accepted answers as text (src/grader.js); the code is not run.
 // The hint of a problem opens only after the student has checked an answer at least once.
 // Solved problems, tried problems and the written code are kept in this browser (localStorage), per student.
+// The list of solved problems is also saved through saveSolved (Firestore) for the teacher dashboard.
 import { CONCEPTS, LEVELS } from './problems.js'
 import { isCorrectAnswer } from './grader.js'
 import { setupCodeEditor } from './code-editor.js'
@@ -11,9 +12,25 @@ import { el } from './dom.js'
 const MAX_CODE = 2000
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((level) => [level.id, level.label]))
 const TOTAL = CONCEPTS.reduce((sum, concept) => sum + concept.problems.length, 0)
+// Reward: finishing every problem of a concept gives the hamster (#pr-pet) the gift of that concept.
+// todo / done complete the sentences "'출력' 문제를 모두 풀면 ….", "'출력' 완료! …."
+const PET_GIFTS = {
+  output: { todo: "햄스터가 '찍찍!' 말을 해요", done: "햄스터가 '찍찍!' 말을 하게 됐어요" },
+  variables: { todo: '볼주머니가 통통해져요', done: '볼주머니가 통통해졌어요' },
+  input: { todo: '귀가 쫑긋 생겨요', done: '귀가 쫑긋 생겼어요' },
+  selection: { todo: '두 팔을 활짝 벌려요', done: '두 팔을 활짝 벌렸어요' },
+  loop: { todo: '쳇바퀴가 생겨요', done: '쳇바퀴가 생겼어요' },
+  list: { todo: '해바라기씨를 줄줄이 모아요', done: '해바라기씨를 줄줄이 모았어요' },
+}
 const problemId = (concept, index) => `${concept.id}-${index + 1}`
 
-export function setupPractice({ uid }) {
+/**
+ * @param {object} options
+ * @param {string} options.uid student UID (key of the saved work in this browser)
+ * @param {() => Promise<string[]>} [options.loadSolved] ids of the problems solved before (e.g. on another device)
+ * @param {(ids: string[]) => Promise<void>} [options.saveSolved] called with every solved id when a problem is solved
+ */
+export function setupPractice({ uid, loadSolved, saveSolved }) {
   const els = {
     concepts: document.querySelector('#pr-concepts'),
     levels: document.querySelector('#pr-levels'),
@@ -21,6 +38,9 @@ export function setupPractice({ uid }) {
     progress: document.querySelector('#pr-progress'),
     total: document.querySelector('#pr-total'),
     summary: document.querySelector('#pr-summary'),
+    pet: document.querySelector('#pr-pet'),
+    petCount: document.querySelector('#pr-pet-count'),
+    petHint: document.querySelector('#pr-pet-hint'),
     list: document.querySelector('#pr-list'),
     empty: document.querySelector('#pr-empty'),
   }
@@ -44,6 +64,13 @@ export function setupPractice({ uid }) {
     } catch (error) {
       console.warn('Could not save the practice progress:', error)
     }
+  }
+
+  /** Ids of every solved problem, in the order of the problems. */
+  const solvedIds = () => CONCEPTS.flatMap((concept) => concept.problems.map((_, i) => problemId(concept, i))).filter((id) => saved[id]?.solved)
+
+  function shareProgress() {
+    saveSolved?.(solvedIds()).catch((error) => console.warn('Could not save the practice progress for the teacher:', error))
   }
 
   const solvedCount = (concept) => concept.problems.filter((_, i) => saved[problemId(concept, i)]?.solved).length
@@ -159,6 +186,7 @@ export function setupPractice({ uid }) {
         result.replaceChildren(verdict('pass', '🎉 정답이에요!'))
         if (!saved[id]?.solved) {
           remember(id, { solved: true })
+          shareProgress()
           card.dataset.solved = 'true'
           done.hidden = false
           renderPickers()
@@ -180,6 +208,26 @@ export function setupPractice({ uid }) {
 
   // ---------- rendering ----------
 
+  /** The hamster: one gift per finished concept; all of them -> the crowned, cheering hamster. */
+  function renderPet() {
+    const complete = (concept) => solvedCount(concept) === concept.problems.length
+    const finished = CONCEPTS.filter(complete)
+    for (const concept of CONCEPTS) {
+      els.pet.querySelector(`[data-part="${concept.id}"]`).dataset.on = String(complete(concept))
+    }
+    const all = finished.length === CONCEPTS.length
+    els.pet.dataset.complete = String(all)
+    els.petCount.textContent = all ? '🎉 햄스터 친구 완성!' : `햄스터 선물 ${finished.length} / ${CONCEPTS.length}`
+
+    const concept = CONCEPTS[conceptIndex]
+    const gift = PET_GIFTS[concept.id]
+    els.petHint.textContent = all
+      ? '모든 개념의 문제를 다 풀었어요. 정말 대단해요!'
+      : complete(concept)
+        ? `'${concept.title}' 완료! ${gift.done}.`
+        : `'${concept.title}' 문제를 모두 풀면 ${gift.todo}.`
+  }
+
   /** Concept buttons (with solved counts), difficulty buttons, and the progress texts. */
   function renderPickers() {
     const concept = CONCEPTS[conceptIndex]
@@ -190,7 +238,9 @@ export function setupPractice({ uid }) {
         const solved = solvedCount(c)
         const progress = el('span', 'concept-tab__count', `${solved}/${c.problems.length}`)
         progress.dataset.complete = String(solved === c.problems.length)
-        return filterButton('concept-tab', String(i), i === conceptIndex, el('span', 'concept-tab__num mono', String(i + 1)), el('span', '', c.title), progress)
+        // label (number + title, may wrap inside the button) above the solved count
+        const label = el('span', 'concept-tab__label', '', el('span', 'concept-tab__num mono', String(i + 1)), document.createTextNode(c.title))
+        return filterButton('concept-tab', String(i), i === conceptIndex, label, progress)
       }),
     )
     els.levels.replaceChildren(
@@ -203,6 +253,7 @@ export function setupPractice({ uid }) {
     els.progress.textContent = `맞힌 문제 ${solvedCount(concept)} / ${concept.problems.length}`
     els.total.textContent = `전체 ${CONCEPTS.reduce((sum, c) => sum + solvedCount(c), 0)} / ${TOTAL} 문제 완료`
     renderMarkdown(els.summary, concept.summary)
+    renderPet()
   }
 
   function renderList() {
@@ -236,4 +287,19 @@ export function setupPractice({ uid }) {
 
   renderPickers()
   renderList()
+
+  // Bring this browser and the saved progress together: problems solved on another device
+  // count here too, and problems solved here before the teacher view existed are sent once.
+  loadSolved?.()
+    .then((ids) => {
+      const known = new Set(ids)
+      const missingHere = ids.filter((id) => !saved[id]?.solved)
+      for (const id of missingHere) remember(id, { solved: true, tried: true })
+      if (missingHere.length) {
+        renderPickers()
+        renderList()
+      }
+      if (solvedIds().some((id) => !known.has(id))) shareProgress()
+    })
+    .catch((error) => console.warn('Could not load the saved practice progress:', error))
 }

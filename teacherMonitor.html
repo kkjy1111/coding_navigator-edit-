@@ -20,8 +20,8 @@
             <strong id="user-name">로그인 확인 중…</strong>
             <small id="user-email"></small>
           </span>
-          <a class="button button--small button--outline" href="/">메인으로</a>
-          <button id="logout-button" class="button button--small button--outline" type="button">로그아웃</button>
+          <a class="nav-button" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" /></svg><span>메인 화면</span></a>
+          <button id="logout-button" class="nav-button nav-button--quiet" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 7-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4V5z" /></svg><span>로그아웃</span></button>
         </div>
       </div>
     </header>
@@ -81,10 +81,14 @@
           <p id="filter-summary" class="filter-summary">날짜를 선택해 주세요.</p>
         </div>
 
-        <div class="stat-grid stat-grid--5">
+        <div class="stat-grid stat-grid--6">
           <div class="stat-card">
             <span class="stat-card__label">학생 수</span>
             <strong id="stat-students" class="stat-card__value mono">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card__label">문제풀기</span>
+            <strong id="stat-practice" class="stat-card__value mono">0</strong>
           </div>
           <div class="stat-card">
             <span class="stat-card__label">오류 피드백</span>
@@ -105,21 +109,33 @@
         </div>
 
         <div class="tabs" role="tablist" aria-label="단계별 기록">
-          <button class="tab" role="tab" id="tab-questions" aria-controls="panel-questions" aria-selected="true">
-            <span class="tab__num mono">01</span> 오류 피드백 <span id="count-questions" class="tab__count">0</span>
+          <button class="tab" role="tab" id="tab-practice" aria-controls="panel-practice" aria-selected="true">
+            <span class="tab__num mono">01</span> 문제풀기 <span id="count-practice" class="tab__count">0</span>
+          </button>
+          <button class="tab" role="tab" id="tab-questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">
+            <span class="tab__num mono">02</span> 오류 피드백 <span id="count-questions" class="tab__count">0</span>
           </button>
           <button class="tab" role="tab" id="tab-analyses" aria-controls="panel-analyses" aria-selected="false" tabindex="-1">
-            <span class="tab__num mono">02</span> 학습 분석 <span id="count-analyses" class="tab__count">0</span>
+            <span class="tab__num mono">03</span> 학습 분석 <span id="count-analyses" class="tab__count">0</span>
           </button>
           <button class="tab" role="tab" id="tab-projects" aria-controls="panel-projects" aria-selected="false" tabindex="-1">
-            <span class="tab__num mono">03</span> 프로젝트 가이드 <span id="count-projects" class="tab__count">0</span>
+            <span class="tab__num mono">04</span> 프로젝트 가이드 <span id="count-projects" class="tab__count">0</span>
           </button>
           <button class="tab" role="tab" id="tab-submissions" aria-controls="panel-submissions" aria-selected="false" tabindex="-1">
-            <span class="tab__num mono">04</span> 프로젝트 제출 <span id="count-submissions" class="tab__count">0</span>
+            <span class="tab__num mono">05</span> 프로젝트 제출 <span id="count-submissions" class="tab__count">0</span>
           </button>
         </div>
 
-        <section class="panel" role="tabpanel" id="panel-questions" aria-labelledby="tab-questions">
+        <section class="panel" role="tabpanel" id="panel-practice" aria-labelledby="tab-practice">
+          <div class="panel__head">
+            <h2>문제풀기 진행 상황</h2>
+            <p>학생마다 단계별로 몇 문제를 풀었는지, 몇 번 문제를 풀었는지, 모두 몇 문제를 풀었는지 확인합니다. 학생 한 명당 한 줄이고, 날짜는 마지막으로 문제를 푼 날입니다.</p>
+          </div>
+          <div id="list-practice" class="record-list"></div>
+          <p id="empty-practice" class="empty-text">선택한 조건에 해당하는 기록이 없어요.</p>
+        </section>
+
+        <section class="panel" role="tabpanel" id="panel-questions" aria-labelledby="tab-questions" hidden>
           <div class="panel__head">
             <h2>오류 피드백 기록</h2>
             <p>학생이 붙여넣은 오류 코드와 질문, 길라잡이가 준 힌트를 확인합니다.</p>
@@ -149,7 +165,7 @@
         <section class="panel" role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" hidden>
           <div class="panel__head">
             <h2>프로젝트 제출 기록</h2>
-            <p>학생이 제출한 프로젝트 발표 슬라이드를 확인하고, 올린 Colab 파일(.ipynb)을 내려받습니다. 내려받는 파일은 학생이 올린 원본 그대로입니다(실행 결과 포함).</p>
+            <p>학생이 올린 Colab 파일(.ipynb)의 코드와 설명 글을 바로 볼 수 있고, '실행 결과도 보기'를 누르면 출력 결과까지 보입니다. 발표 슬라이드도 함께 확인하고, 원본 파일을 그대로 내려받을 수 있습니다.</p>
           </div>
           <div id="list-submissions" class="record-list"></div>
           <p id="empty-submissions" class="empty-text">선택한 조건에 해당하는 기록이 없어요.</p>

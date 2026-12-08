@@ -68,6 +68,127 @@ body[data-auth='pending'] .app-main {
   color: #94a3b8;
 }
 
+/* ---------- header buttons: 메인 화면 · 학습 분석 · 로그아웃 ---------- */
+
+.nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 9px 16px;
+  border: 1.5px solid #c7d2fe;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -6px rgba(79, 70, 229, 0.45);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.nav-button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.nav-button:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  transform: translateY(-1px);
+}
+
+.nav-button:focus-visible {
+  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline-offset: 2px;
+}
+
+/* the main one: 학습 분석 (dark while its screen is open) */
+.nav-button--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.75);
+}
+
+.nav-button--primary:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+.nav-button--primary[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  box-shadow: none;
+}
+
+.nav-button--quiet {
+  border-color: var(--border);
+  color: var(--text-2);
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-button--quiet:hover {
+  border-color: #94a3b8;
+  background: var(--surface-2);
+}
+
+/* teacher page (dark header) */
+.site-header--dark .nav-button {
+  border-color: #818cf8;
+  background: rgba(99, 102, 241, 0.2);
+  color: #e0e7ff;
+  box-shadow: none;
+}
+
+.site-header--dark .nav-button:hover {
+  border-color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.35);
+}
+
+.site-header--dark .nav-button--quiet {
+  border-color: #475569;
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.site-header--dark .nav-button--quiet:hover {
+  border-color: #94a3b8;
+  background: rgba(148, 163, 184, 0.15);
+}
+
+@media (max-width: 760px) {
+  .nav-button {
+    padding: 8px 11px;
+    font-size: 14px;
+  }
+
+  .nav-button svg {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .user-chip {
+    gap: 6px;
+  }
+
+  .user-chip__avatar,
+  .brand__tag {
+    display: none;
+  }
+
+  .nav-button {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+}
+
 /* ---------- stat cards ---------- */
 
 .stat-grid {
@@ -526,6 +647,10 @@ body[data-auth='pending'] .app-main {
   grid-template-columns: repeat(5, 1fr);
 }
 
+.stat-grid--6 {
+  grid-template-columns: repeat(6, 1fr);
+}
+
 /* ---------- presentation slides (student: 프로젝트 제출, teacher: 프로젝트 제출 기록) ---------- */
 /* A slide is always 16:9. Sizes inside use cqw (1cqw = 1% of the slide width),
    so the slide looks the same in the preview, in full screen and on paper. */
@@ -861,8 +986,15 @@ body[data-auth='pending'] .app-main {
   margin-bottom: 12px;
 }
 
+@media (max-width: 1100px) {
+  .stat-grid--6 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
-  .stat-grid--5 {
+  .stat-grid--5,
+  .stat-grid--6 {
     grid-template-columns: repeat(2, 1fr);
   }
 

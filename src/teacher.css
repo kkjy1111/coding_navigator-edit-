@@ -423,6 +423,133 @@
   font-size: 14px;
 }
 
+/* ---------- 문제풀기: progress table ---------- */
+
+.practice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.practice-table th,
+.practice-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.practice-table thead th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.practice-table tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.practice-table tfoot th,
+.practice-table tfoot td {
+  border-bottom: 0;
+  background: var(--surface-2);
+  font-weight: 800;
+}
+
+.practice-table__marks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* one circle per problem; filled when it is solved */
+.practice-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 50%;
+  color: #94a3b8;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.practice-mark.is-solved {
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.practice-table__list {
+  margin-left: 8px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+/* ---------- 프로젝트 제출: the cells of the uploaded Colab file ---------- */
+
+.notebook {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook__cell {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.notebook__tag {
+  padding-top: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.notebook__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.notebook__text {
+  padding: 8px 12px;
+  border-left: 3px solid var(--border);
+  font-size: 14.5px;
+}
+
+/* what the code printed */
+.notebook__output {
+  margin: 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.notebook__image {
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+}
+
+.record__actions {
+  gap: 8px;
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 960px) {

@@ -1,4 +1,4 @@
-// 03. Learning analysis: question history + AI analysis of strengths / weaknesses.
+// Learning analysis (the 학습 분석 screen): question history + AI analysis of strengths / weaknesses.
 import { aiConfig, generateText } from './api.js'
 import { ANALYSIS_SYSTEM, buildAnalysisPrompt } from './prompts.js'
 import { addAnalysis, getLatestAnalysis, getQuestions, storeErrorMessage } from './store.js'
@@ -30,7 +30,7 @@ export function setupAnalysis() {
     els.note.textContent = !aiReady
       ? 'AI 키가 확인되면 학습 분석을 받을 수 있어요.'
       : questions.length === 0
-        ? "아직 질문 기록이 없어요. '오류 피드백'에서 먼저 질문해 보세요."
+        ? "아직 질문 기록이 없어요. 화면 왼쪽의 '오류 도우미'에서 먼저 질문해 보세요."
         : newCount > 0
           ? `마지막 분석 이후 새 질문이 ${newCount}개 추가되었어요. 다시 분석해 보세요.`
           : ''

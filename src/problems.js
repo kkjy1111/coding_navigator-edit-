@@ -197,6 +197,21 @@ const GUESS_ANSWERS = [
   ),
 ]
 
+const GREETING = (name) => alt(`${name} + "님, 안녕하세요!"`, `f"{${name}}님, 안녕하세요!"`, `${name}, "님, 안녕하세요!", sep=""`)
+
+const AVERAGE = alt('total / len(scores)', 'total / 4')
+const SCORE_LOOP = alt(
+  lines('for score in scores:', `    total = ${alt('total + score', 'score + total')}`),
+  lines(`for i in range(${alt('len(scores)', '4')}):`, `    total = ${alt('total + scores[i]', 'scores[i] + total')}`),
+)
+const SCORE_REPORT = alt(
+  // keep the average in a variable (before or after printing the total)
+  lines(`average = ${AVERAGE}`, show('합계:', 'total'), show('평균:', 'average')),
+  lines(show('합계:', 'total'), `average = ${AVERAGE}`, show('평균:', 'average')),
+  // or print it straight away
+  lines(show('합계:', 'total'), `print(${alt(`"평균:", ${AVERAGE}`, `f"평균: {${AVERAGE}}"`)})`),
+)
+
 // ---------- problems ----------
 
 export const CONCEPTS = [
@@ -568,6 +583,56 @@ export const CONCEPTS = [
         output: lines('더 큰 수예요', '더 작은 수예요', '정답! 3번 만에 맞혔어요'),
         hint: '몇 번 반복할지 미리 알 수 없을 때는 `while` 문이 잘 어울려요. 시도 횟수를 세는 변수가 필요하고, 반복 안에서 선택 구조로 크기를 비교해요.',
         answers: GUESS_ANSWERS,
+      },
+    ],
+  },
+  {
+    id: 'list',
+    title: '리스트',
+    summary: '여러 값을 순서대로 한 변수에 모아 두고, 번호(인덱스)로 꺼내 써요.',
+    problems: [
+      {
+        level: 'easy',
+        title: '리스트 만들고 출력하기',
+        task: '`"사과"`, `"바나나"`, `"포도"`를 차례로 담은 리스트 `fruits`를 만들고, 리스트 전체를 출력해 보세요.',
+        output: "['사과', '바나나', '포도']",
+        hint: '리스트는 대괄호 `[ ]` 안에 값을 쉼표로 구분해서 만들어요. 리스트 이름을 그대로 `print()`에 넣으면 전체가 출력돼요.',
+        answers: [lines('fruits = ["사과", "바나나", "포도"]', 'print(fruits)')],
+      },
+      {
+        level: 'easy',
+        title: '원하는 자리의 값 꺼내기',
+        task: '`scores = [90, 85, 77]`에서 **첫 번째** 값과 **마지막** 값을 한 줄에 하나씩 출력해 보세요.',
+        output: lines('90', '77'),
+        hint: '리스트의 자리 번호(인덱스)는 1이 아니라 0부터 시작해요. 값이 3개라면 마지막 값의 번호는 몇일까요?',
+        answers: [lines('scores = [90, 85, 77]', 'print(scores[0])', `print(scores[${alt('2', '-1', 'len(scores) - 1')}])`)],
+      },
+      {
+        level: 'medium',
+        title: '값을 추가하고 개수 세기',
+        task: '`menu = ["김밥", "라면"]`의 맨 뒤에 `"떡볶이"`를 추가한 다음, 리스트 전체와 값의 개수를 차례로 출력해 보세요.',
+        output: lines("['김밥', '라면', '떡볶이']", '3'),
+        hint: '리스트 뒤에 값을 붙이는 `append()`를 찾아보세요. 값이 몇 개인지는 `len()`이 알려 줘요.',
+        answers: [lines('menu = ["김밥", "라면"]', alt('menu.append("떡볶이")', 'menu = menu + ["떡볶이"]'), 'print(menu)', 'print(len(menu))')],
+      },
+      {
+        level: 'medium',
+        title: '리스트의 값을 하나씩 꺼내 인사하기',
+        task: '`names = ["민수", "지아", "현우"]`에 들어 있는 이름을 반복문으로 하나씩 꺼내 아래처럼 인사해 보세요.',
+        output: lines('민수님, 안녕하세요!', '지아님, 안녕하세요!', '현우님, 안녕하세요!'),
+        hint: '`for 변수 in 리스트:`라고 쓰면 리스트의 값이 처음부터 하나씩 변수에 들어가요.',
+        answers: [
+          lines('names = ["민수", "지아", "현우"]', 'for name in names:', `    print(${GREETING('name')})`),
+          lines('names = ["민수", "지아", "현우"]', `for i in range(${alt('len(names)', '3')}):`, `    print(${GREETING('names[i]')})`),
+        ],
+      },
+      {
+        level: 'hard',
+        title: '점수의 합계와 평균 구하기',
+        task: '`scores = [90, 85, 77, 68]`의 합계와 평균을 구해 출력해 보세요. `sum()`을 쓰지 말고 **반복문으로** 하나씩 더해 보세요.',
+        output: lines('합계: 320', '평균: 80.0'),
+        hint: '합을 담을 변수를 0으로 만들어 두고, 리스트의 값을 하나씩 꺼내 더해요. 평균은 합계를 값의 개수로 나눈 것이고, 개수는 `len()`으로 알 수 있어요.',
+        answers: [lines('scores = [90, 85, 77, 68]', 'total = 0', SCORE_LOOP, SCORE_REPORT)],
       },
     ],
   },

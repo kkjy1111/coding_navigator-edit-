@@ -8,10 +8,12 @@ import { setupTabs } from './tabs.js'
 import { checkAi } from './ai-status.js'
 import { setupPractice } from './practice.js'
 import { setupFeedback } from './feedback.js'
+import { setupAnalysisView, setupErrorHelper } from './helper.js'
 import { setupAnalysis } from './analysis.js'
 import { setupProject } from './project.js'
 import { setupSubmit } from './submit.js'
 import { requireLogin, showUserInHeader } from './auth.js'
+import { getPracticeProgress, savePracticeProgress } from './store.js'
 
 setupTabs(document.querySelector('.tabs'))
 
@@ -21,9 +23,11 @@ async function start() {
   document.body.dataset.auth = 'ok'
   showUserInHeader(user)
 
-  setupPractice({ uid: user.uid })
+  setupPractice({ uid: user.uid, loadSolved: getPracticeProgress, saveSolved: savePracticeProgress })
   const analysis = setupAnalysis()
   setupFeedback({ onQuestionAdded: () => analysis.refresh() })
+  setupErrorHelper()
+  setupAnalysisView()
   const project = setupProject()
   setupSubmit({ getProject: async () => (await project).getDraft() })
 

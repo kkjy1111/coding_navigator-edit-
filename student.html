@@ -20,11 +20,18 @@
             <strong id="user-name">로그인 확인 중…</strong>
             <small id="user-email"></small>
           </span>
-          <a class="button button--small button--outline" href="/">메인으로</a>
-          <button id="logout-button" class="button button--small button--outline" type="button">로그아웃</button>
+          <a class="nav-button" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" /></svg><span>메인 화면</span></a>
+          <button id="analysis-button" class="nav-button nav-button--primary" type="button" aria-pressed="false" aria-controls="panel-analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z" /></svg><span>학습 분석</span></button>
+          <button id="logout-button" class="nav-button nav-button--quiet" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 7-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4V5z" /></svg><span>로그아웃</span></button>
         </div>
       </div>
     </header>
+
+    <!-- 오류 도우미: opens the error feedback drawer (#panel-feedback) on top of the current screen (src/helper.js) -->
+    <button id="helper-tab" class="helper-tab" type="button" aria-expanded="false" aria-controls="panel-feedback">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" /></svg>
+      <span id="helper-tab-label">오류 도우미</span>
+    </button>
 
     <main class="container app-main">
       <!-- Title + AI connection status on one line -->
@@ -49,32 +56,106 @@
         <button class="tab" role="tab" id="tab-practice" aria-controls="panel-practice" aria-selected="true">
           <span class="tab__num mono">01</span> 문제풀기
         </button>
-        <button class="tab" role="tab" id="tab-feedback" aria-controls="panel-feedback" aria-selected="false" tabindex="-1">
-          <span class="tab__num mono">02</span> 오류 피드백
-        </button>
-        <button class="tab" role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">
-          <span class="tab__num mono">03</span> 학습 분석
-        </button>
         <button class="tab" role="tab" id="tab-project" aria-controls="panel-project" aria-selected="false" tabindex="-1">
-          <span class="tab__num mono">04</span> 프로젝트 가이드
+          <span class="tab__num mono">02</span> 프로젝트 가이드
         </button>
         <button class="tab" role="tab" id="tab-submit" aria-controls="panel-submit" aria-selected="false" tabindex="-1">
-          <span class="tab__num mono">05</span> 프로젝트 제출
+          <span class="tab__num mono">03</span> 프로젝트 제출
         </button>
       </div>
 
       <!-- 01. Practice problems (rendered by src/practice.js from src/problems.js) -->
       <section class="panel" role="tabpanel" id="panel-practice" aria-labelledby="tab-practice">
+        <div class="practice-top">
+        <div class="practice-top__main">
         <div class="panel__head">
           <h2>개념별 문제풀기</h2>
           <p>개념을 고르고 난이도 하 → 중 → 상 순서로 풀어 보세요. 문제마다 정답 코드를 쓰고 '정답 확인'을 누르면 맞았는지 알려 줘요. 변수 이름이나 띄어쓰기는 달라도 괜찮아요.</p>
           <p class="quota-note">
-            <span>풀다가 오류가 나면 '오류 피드백'에서 힌트를 받을 수 있어요.</span>
-            <span id="pr-total" class="quota-pill">전체 0 / 25 문제 완료</span>
+            <span>풀다가 오류가 나면 화면 왼쪽의 '오류 도우미'를 눌러 힌트를 받을 수 있어요.</span>
+            <span id="pr-total" class="quota-pill">전체 0 / 30 문제 완료</span>
           </p>
         </div>
 
         <div id="pr-concepts" class="concept-tabs" role="group" aria-label="개념 선택"></div>
+        </div>
+
+        <!-- Reward picture: finishing every problem of a concept gives the hamster that concept's gift (src/practice.js) -->
+        <figure id="pr-pet" class="pet" data-complete="false">
+          <svg class="pet__art" viewBox="0 0 240 262" role="img" aria-labelledby="pr-pet-title">
+            <title id="pr-pet-title">햄스터</title>
+            <g class="pet__confetti" aria-hidden="true">
+              <circle cx="16" cy="60" r="5" fill="#f59e0b" />
+              <circle cx="226" cy="120" r="4.5" fill="#ef4444" />
+              <rect x="8" y="150" width="9" height="9" rx="2" fill="#4f46e5" transform="rotate(-18 12 154)" />
+              <rect x="218" y="176" width="9" height="9" rx="2" fill="#10b981" transform="rotate(22 222 180)" />
+              <path d="m34 14 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z" fill="#facc15" />
+              <path d="m22 222 2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#f472b6" />
+            </g>
+            <!-- 반복 구조: the wheel behind the hamster -->
+            <g class="pet__part" data-part="loop">
+              <g class="pet__wheel">
+                <circle class="pet__wheel-ring" cx="120" cy="138" r="98" />
+                <circle class="pet__wheel-rungs pet__only-on" cx="120" cy="138" r="98" />
+              </g>
+            </g>
+            <g class="pet__figure">
+              <!-- 입력: ears that listen -->
+              <g class="pet__part" data-part="input">
+                <circle cx="74" cy="86" r="19" />
+                <circle cx="166" cy="86" r="19" />
+                <circle class="pet__only-on pet__ear-inner" cx="74" cy="88" r="10" />
+                <circle class="pet__only-on pet__ear-inner" cx="166" cy="88" r="10" />
+              </g>
+              <!-- 선택 구조: two arms spread wide (drawn first, so they come out from behind the body) -->
+              <g class="pet__part" data-part="selection">
+                <ellipse cx="42" cy="158" rx="25" ry="11" transform="rotate(34 42 158)" />
+                <ellipse cx="198" cy="158" rx="25" ry="11" transform="rotate(-34 198 158)" />
+                <circle class="pet__only-on pet__pad" cx="27" cy="148" r="4.5" />
+                <circle class="pet__only-on pet__pad" cx="213" cy="148" r="4.5" />
+              </g>
+              <!-- always there: feet, body, belly, face -->
+              <ellipse class="pet__foot" cx="94" cy="214" rx="15" ry="9" />
+              <ellipse class="pet__foot" cx="146" cy="214" rx="15" ry="9" />
+              <ellipse class="pet__fur" cx="120" cy="146" rx="70" ry="72" />
+              <ellipse class="pet__belly" cx="120" cy="172" rx="46" ry="42" />
+              <!-- 변수와 자료형: cheek pouches full of stored seeds -->
+              <g class="pet__part" data-part="variables">
+                <ellipse cx="72" cy="150" rx="19" ry="15" />
+                <ellipse cx="168" cy="150" rx="19" ry="15" />
+              </g>
+              <g class="pet__eyes">
+                <circle cx="98" cy="124" r="7.5" /><circle cx="142" cy="124" r="7.5" />
+                <circle class="pet__shine" cx="100.5" cy="121.5" r="2.4" /><circle class="pet__shine" cx="144.5" cy="121.5" r="2.4" />
+              </g>
+              <g class="pet__smile-eyes">
+                <path d="M90 127q8-11 16 0" /><path d="M134 127q8-11 16 0" />
+              </g>
+              <ellipse class="pet__nose" cx="120" cy="138" rx="5.5" ry="4" />
+              <path class="pet__mouth" d="M120 142v4q-6 7-12 1m12-1q6 7 12 1" />
+              <!-- a crown, when every concept is done -->
+              <path class="pet__crown" d="m98 74 5-24 10 13 7-17 7 17 10-13 5 24z" />
+            </g>
+            <!-- 출력: a speech bubble -->
+            <g class="pet__part" data-part="output">
+              <path d="M180 6h46a9 9 0 0 1 9 9v16a9 9 0 0 1-9 9h-28l-13 11 4-11a9 9 0 0 1-8-9V15a9 9 0 0 1 9-9z" />
+              <text class="pet__only-on pet__bubble-text" x="203" y="28.5" text-anchor="middle">찍찍!</text>
+            </g>
+            <!-- 리스트: seeds in a row, like the values of a list -->
+            <g class="pet__part" data-part="list">
+              <path class="pet__bracket" d="M72 238h-7v22h7" />
+              <path class="pet__bracket" d="M168 238h7v22h-7" />
+              <path class="pet__seed" d="M92 238.5c5.5 6 5.5 15 0 21c-5.5-6-5.5-15 0-21z" />
+              <path class="pet__seed" d="M120 238.5c5.5 6 5.5 15 0 21c-5.5-6-5.5-15 0-21z" />
+              <path class="pet__seed" d="M148 238.5c5.5 6 5.5 15 0 21c-5.5-6-5.5-15 0-21z" />
+            </g>
+          </svg>
+          <figcaption class="pet__caption">
+            <strong id="pr-pet-count">햄스터 선물 0 / 6</strong>
+            <span id="pr-pet-hint"></span>
+          </figcaption>
+        </figure>
+        </div>
 
         <div class="practice-head">
           <div class="practice-head__text">
@@ -91,10 +172,11 @@
         <p id="pr-empty" class="empty-text" hidden>이 난이도의 문제가 없어요. 다른 난이도를 골라 보세요.</p>
       </section>
 
-      <!-- 02. Error feedback -->
-      <section class="panel" role="tabpanel" id="panel-feedback" aria-labelledby="tab-feedback" hidden>
+      <!-- 오류 도우미 (error feedback): a drawer on the left, opened by #helper-tab -->
+      <section class="panel helper-drawer" id="panel-feedback" role="region" aria-labelledby="helper-heading" hidden>
+        <button id="helper-close" class="button button--small button--outline helper-close" type="button">닫기 ✕</button>
         <div class="panel__head">
-          <h2>오류 코드 피드백</h2>
+          <h2 id="helper-heading">오류 도우미</h2>
           <p>오류가 난 코드와 오류 메시지를 붙여넣으면 어디를 살펴봐야 할지 힌트를 받을 수 있어요. 정답 코드는 바로 알려주지 않아요.</p>
           <p class="quota-note">
             <span>질문은 <strong>하루에 3번</strong>까지 할 수 있어요. 힌트를 보고 충분히 고민한 뒤 질문해 주세요.</span>
@@ -153,10 +235,11 @@
         </div>
       </section>
 
-      <!-- 03. Learning analysis -->
-      <section class="panel" role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" hidden>
+      <!-- 학습 분석: its own screen, opened by #analysis-button in the header -->
+      <section class="panel" id="panel-analysis" aria-labelledby="analysis-heading" hidden>
         <div class="panel__head">
-          <h2>나의 학습 분석</h2>
+          <button id="analysis-back" class="button button--small button--outline analysis-back" type="button">← 학습 단계로 돌아가기</button>
+          <h2 id="analysis-heading">나의 학습 분석</h2>
           <p>그동안 했던 질문을 바탕으로 나의 강점과 보완할 점을 분석해 드려요.</p>
         </div>
 
@@ -196,12 +279,12 @@
               <span id="history-count" class="card__meta"></span>
             </header>
             <ol id="history-list" class="history"></ol>
-            <p id="history-empty" class="empty-text">아직 질문 기록이 없어요. '오류 피드백'에서 힌트를 받으면 여기에 쌓여요.</p>
+            <p id="history-empty" class="empty-text">아직 질문 기록이 없어요. '오류 도우미'에서 힌트를 받으면 여기에 쌓여요.</p>
           </section>
         </div>
       </section>
 
-      <!-- 04. Project guide -->
+      <!-- 02. Project guide -->
       <section class="panel panel--project" role="tabpanel" id="panel-project" aria-labelledby="tab-project" hidden>
         <div class="panel__head">
           <h2>내 프로젝트 계획서</h2>
@@ -249,13 +332,13 @@
             </div>
 
             <div class="plan-field">
-              <label class="plan-field__label" for="pj-nested">⑦ 중첩 제어 구조 <span class="plan-field__hint">선택 · 반복 안에 선택이 들어가는 등 겹치는 구조가 있다면</span></label>
+              <label class="plan-field__label" for="pj-nested">⑦ 중첩 제어 구조 <span class="plan-optional">선택</span> <span class="plan-field__hint">반복 안에 선택이 들어가는 것처럼 겹치는 구조가 있다면</span></label>
               <textarea id="pj-nested" class="plan-input plan-input--optional" rows="2" maxlength="400" placeholder="예) 반복하는 동안 매번 기분을 확인해서(선택) 메뉴를 고른다"></textarea>
             </div>
 
             <div class="plan-field">
-              <label class="plan-field__label" for="pj-worries">⑧ 걱정되는 부분 <span class="plan-field__hint">선택</span></label>
-              <input id="pj-worries" class="plan-input" type="text" maxlength="200" placeholder="예) 리스트에서 랜덤으로 하나 고르는 걸 어떻게 하는지 잘 모르겠어요" />
+              <label class="plan-field__label" for="pj-worries">⑧ 걱정되는 부분 <span class="plan-optional">선택</span> <span class="plan-field__hint">막힐 것 같은 부분이 있다면</span></label>
+              <input id="pj-worries" class="plan-input plan-input--optional" type="text" maxlength="200" placeholder="예) 리스트에서 랜덤으로 하나 고르는 걸 어떻게 하는지 잘 모르겠어요" />
             </div>
 
             <p id="pj-note" class="plan-card__note plan-card__note--warn"></p>
@@ -272,6 +355,35 @@
 
           <!-- Guide / self-check -->
           <section class="guide-col" aria-live="polite">
+            <!-- New Colab notebook named "[프로젝트 이름]_학번이름" in the student's own Google Drive (src/colab-step.js) -->
+            <section class="colab-card" aria-labelledby="cb-heading">
+              <h3 id="cb-heading" class="colab-card__title">Colab에서 코드 만들기</h3>
+              <div class="plan-field">
+                <label class="plan-field__label" for="cb-who">학번과 이름</label>
+                <input id="cb-who" class="plan-input" type="text" maxlength="30" autocomplete="off" placeholder="예) 10203홍길동" />
+              </div>
+              <div class="colab-name">
+                <span class="colab-name__text">
+                  <small>파일 이름</small>
+                  <strong id="cb-name"></strong>
+                </span>
+                <button id="cb-copy" class="button button--small button--sky-outline" type="button">이름 복사</button>
+              </div>
+              <button id="cb-create" class="button button--sky-outline" type="button" disabled>이 이름으로 새 Colab 파일 만들기</button>
+              <p id="cb-note" class="form-note"></p>
+              <div id="cb-made" class="file-info" hidden>
+                <span class="file-info__text">
+                  <strong id="cb-made-name"></strong>
+                  <small>내 구글 드라이브에 만든 파일이에요.</small>
+                </span>
+                <a id="cb-open" class="button button--small button--sky-outline" target="_blank" rel="noopener noreferrer">Colab에서 열기 ↗</a>
+              </div>
+              <p id="cb-fallback" class="form-note" hidden>
+                대신 <a id="cb-blank" target="_blank" rel="noopener noreferrer">빈 Colab 파일 열기 ↗</a>를 누른 뒤, Colab 왼쪽 위의 파일 이름을 눌러 위에서 복사한 이름으로 바꿔 주세요.
+              </p>
+              <p class="colab-card__hint">파일 이름은 왼쪽 계획서의 프로젝트 이름과 학번·이름으로 정해져요. 처음 누르면 구글이 '이 사이트가 만든 드라이브 파일 사용'을 허용할지 물어보고, 허용하면 내 구글 드라이브에 파일이 만들어져요.</p>
+            </section>
+
             <header class="guide-head">
               <h3>길라잡이의 안내 · 자기점검표</h3>
               <span id="guide-progress-text" class="guide-badge" hidden></span>
@@ -308,11 +420,11 @@
         </div>
       </section>
 
-      <!-- 05. Project submission (slides are built by src/slides.js) -->
+      <!-- 03. Project submission (slides are built by src/slides.js) -->
       <section class="panel" role="tabpanel" id="panel-submit" aria-labelledby="tab-submit" hidden>
         <div class="panel__head">
           <h2>프로젝트 제출</h2>
-          <p>완성한 Colab 파일(.ipynb)을 올리면 '프로젝트 가이드'에서 쓴 계획서와 합쳐 발표 슬라이드가 만들어져요. 슬라이드를 확인한 뒤 선생님께 제출하세요.</p>
+          <p>Colab에서 코드를 완성해 파일(.ipynb)을 올리면 '프로젝트 가이드'에서 쓴 계획서와 합쳐 발표 슬라이드가 만들어져요. 슬라이드를 확인한 뒤 선생님께 제출하세요.</p>
         </div>
 
         <div class="split split--wide-right">
@@ -320,6 +432,15 @@
             <header class="card__head">
               <h3>① 완성한 파일 올리기</h3>
             </header>
+            <div class="info-note">
+              <strong>Colab 파일은 내 구글 드라이브에 저장되어 있어요.</strong>
+              <ol>
+                <li><a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">구글 드라이브 ↗</a>의 '내 드라이브'에서 파일을 찾아 Colab으로 열어요. '프로젝트 가이드'의 'Colab에서 열기'를 눌러도 돼요.</li>
+                <li>Colab 메뉴에서 [파일 &gt; 다운로드 &gt; .ipynb 다운로드]를 눌러 내 컴퓨터에 받아요.</li>
+                <li>받은 파일을 아래 칸에 올려요.</li>
+              </ol>
+              <small>Colab에서 직접 새로 만든 파일은 드라이브의 'Colab Notebooks' 폴더에 있어요.</small>
+            </div>
             <label id="sb-drop" class="file-drop" for="sb-file">
               <span class="file-drop__icon" aria-hidden="true">📄</span>
               <strong>여기를 눌러 .ipynb 파일을 고르거나, 파일을 끌어다 놓으세요</strong>

@@ -442,9 +442,10 @@
 
 /* ---------- features ---------- */
 
+/* six cards (three steps, two tools, teacher): 3 x 2 */
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 18px;
 }
 

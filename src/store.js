@@ -1,12 +1,13 @@
 // Data layer (Cloud Firestore).
 //
 // Collections
-// - questions      : 02 오류 피드백 — one document per "힌트 받기"
-// - analyses       : 03 학습 분석 — one document per "학습 분석 받기"
-// - projectLogs    : 04 프로젝트 가이드 — one document per "코드 가이드라인 만들기" / "현재 상태 제출"
-// - projects/{uid} : 04 프로젝트 가이드 — the student's latest plan + check status (teacher dashboard)
-// - submissions    : 05 프로젝트 제출 — one document per "선생님께 제출" (plan, checked steps, cells of the notebook)
-// - submissionFiles/{same id} : 05 프로젝트 제출 — the uploaded .ipynb file as it is (read only when needed)
+// - practice/{uid} : 01 문제풀기 — which problems the student has solved (teacher dashboard)
+// - questions      : 오류 피드백 — one document per "힌트 받기"
+// - analyses       : 학습 분석 — one document per "학습 분석 받기"
+// - projectLogs    : 02 프로젝트 가이드 — one document per "코드 가이드라인 만들기" / "현재 상태 제출"
+// - projects/{uid} : 02 프로젝트 가이드 — the student's latest plan + check status (teacher dashboard)
+// - submissions    : 03 프로젝트 제출 — one document per "선생님께 제출" (plan, checked steps, cells of the notebook)
+// - submissionFiles/{same id} : 03 프로젝트 제출 — the uploaded .ipynb file as it is (read only when needed)
 // - dailyCounts/{uid}_{day} : how many times the student used each feature today (Korean time).
 //   Saved in the same transaction as the record, so firestore.rules can enforce the daily limits.
 // Every document stores uid, name, email and step (단계 이름).
@@ -29,7 +30,7 @@ import {
 import { auth, db } from './firebaseConfig.js'
 import { EMPTY_PLAN } from './plan-fields.js'
 
-const STEP = { feedback: '오류 피드백', analysis: '학습 분석', project: '프로젝트 가이드', submit: '프로젝트 제출' }
+const STEP = { practice: '문제풀기', feedback: '오류 피드백', analysis: '학습 분석', project: '프로젝트 가이드', submit: '프로젝트 제출' }
 
 /** The signed-in Google user (pages call requireLogin() before using the store). */
 export function getCurrentStudent() {
@@ -56,7 +57,8 @@ function toIso(value, fallback) {
 
 function fromDoc(snapshot) {
   const data = snapshot.data()
-  return { id: snapshot.id, ...data, createdAt: toIso(data.createdAt, data.clientCreatedAt) }
+  // Documents that hold a student's latest state (practice) have updatedAt instead of createdAt.
+  return { id: snapshot.id, ...data, createdAt: toIso(data.createdAt ?? data.updatedAt, data.clientCreatedAt) }
 }
 
 async function listMine(name) {
@@ -135,7 +137,26 @@ function newRecord(data) {
   return { ...owner(), ...data, createdAt: serverTimestamp(), clientCreatedAt: new Date().toISOString() }
 }
 
-// ---------- 02 오류 피드백 ----------
+// ---------- 01 문제풀기 (the student's progress, document ID = student UID) ----------
+
+/** Ids of the problems this student has solved, e.g. ['output-1', 'loop-3'] (see practice.js). */
+export async function getPracticeProgress() {
+  const snapshot = await getDoc(doc(db, 'practice', getCurrentStudent().uid))
+  return snapshot.exists() ? (snapshot.data().solved ?? []) : []
+}
+
+/** Saved whenever a problem is solved, so that the teacher can see the progress. */
+export async function savePracticeProgress(solved) {
+  await setDoc(doc(db, 'practice', getCurrentStudent().uid), {
+    ...owner(),
+    step: STEP.practice,
+    solved,
+    total: solved.length,
+    updatedAt: serverTimestamp(),
+  })
+}
+
+// ---------- 오류 피드백 ----------
 
 /**
  * Saved when the student presses "힌트 받기".
@@ -163,7 +184,7 @@ export async function countGuidesToday() {
   return (await getTodayCounts()).guides
 }
 
-// ---------- 03 학습 분석 ----------
+// ---------- 학습 분석 ----------
 
 /**
  * Saved when the student presses "학습 분석 받기".
@@ -177,7 +198,7 @@ export async function getLatestAnalysis() {
   return (await listMine('analyses'))[0] ?? null
 }
 
-// ---------- 04 프로젝트 가이드 (student working copy) ----------
+// ---------- 02 프로젝트 가이드 (student working copy) ----------
 
 const EMPTY_PROJECT = {
   plan: { ...EMPTY_PLAN }, // see plan-fields.js
@@ -223,7 +244,7 @@ export async function saveProjectDraft(draft) {
   localStorage.setItem(draftKey(), JSON.stringify(draft))
 }
 
-// ---------- 04 프로젝트 가이드 (sent to Firestore / teacher) ----------
+// ---------- 02 프로젝트 가이드 (sent to Firestore / teacher) ----------
 
 /**
  * Saved when the student presses "코드 가이드라인 만들기".
@@ -266,7 +287,7 @@ export async function submitProjectStatus({ plan, guide, checks }) {
   return submission
 }
 
-// ---------- 05 프로젝트 제출 ----------
+// ---------- 03 프로젝트 제출 ----------
 
 /**
  * Saved when the student presses "선생님께 제출".
@@ -303,11 +324,11 @@ export async function getLatestSubmission() {
 
 // ---------- teacher dashboard (administrators only, see firestore.rules) ----------
 
-export const RECORD_COLLECTIONS = ['questions', 'analyses', 'projectLogs', 'submissions']
+export const RECORD_COLLECTIONS = ['practice', 'questions', 'analyses', 'projectLogs', 'submissions']
 
 /**
  * Live records of every student in all the record collections.
- * onChange receives { questions: [...], analyses: [...], projectLogs: [...], submissions: [...] } (newest first).
+ * onChange receives { practice: [...], questions: [...], analyses: [...], projectLogs: [...], submissions: [...] } (newest first).
  * A collection that cannot be read (onError) counts as empty, so the others are still shown.
  * Returns a function that stops listening.
  */
@@ -334,7 +355,7 @@ export function subscribeAllRecords(onChange, onError) {
   return () => stops.forEach((stop) => stop())
 }
 
-/** Delete one record (questions / analyses / projectLogs / submissions). */
+/** Delete one record (practice / questions / analyses / projectLogs / submissions). */
 export async function deleteRecord(collectionName, id) {
   if (!RECORD_COLLECTIONS.includes(collectionName)) throw new Error(`Unknown collection: ${collectionName}`)
   if (collectionName === 'submissions') {

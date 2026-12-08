@@ -1,4 +1,4 @@
-// Colab / Jupyter notebook (.ipynb) helpers for 05 프로젝트 제출.
+// Colab / Jupyter notebook (.ipynb) helpers for 03 프로젝트 제출.
 // An .ipynb file is JSON text. Two things are made from the file the student picks:
 // - original: the file text exactly as it is (outputs included). The teacher downloads this.
 //   It is saved in its own Firestore document, and one document can hold about 1 MB,
@@ -55,6 +55,37 @@ export function notebookCells(notebook) {
   } catch {
     return []
   }
+}
+
+const ANSI_COLOURS = /\u001b\[[0-9;]*m/g // error messages in notebooks carry terminal colour codes
+
+/**
+ * Cells of the uploaded file as it is, with what each code cell printed:
+ * [{ type, source, outputs: [{ kind: 'text' | 'error', text } | { kind: 'image', src }] }]
+ */
+export function notebookCellsWithOutputs(original) {
+  let cells
+  try {
+    cells = JSON.parse(original).cells
+  } catch {
+    return []
+  }
+  if (!Array.isArray(cells)) return []
+  return cells.map((cell) => ({
+    type: cell?.cell_type,
+    source: text(cell?.source),
+    outputs: (Array.isArray(cell?.outputs) ? cell.outputs : []).flatMap((output) => {
+      if (output?.output_type === 'stream') return [{ kind: 'text', text: text(output.text).replace(/\n$/, '') }]
+      if (output?.output_type === 'error') {
+        const trace = (Array.isArray(output.traceback) ? output.traceback.join('\n') : `${output.ename ?? ''}: ${output.evalue ?? ''}`).replace(ANSI_COLOURS, '')
+        return [{ kind: 'error', text: trace }]
+      }
+      const data = output?.data ?? {}
+      if (data['image/png']) return [{ kind: 'image', src: `data:image/png;base64,${text(data['image/png']).replace(/\s/g, '')}` }]
+      if (data['text/plain']) return [{ kind: 'text', text: text(data['text/plain']) }]
+      return []
+    }),
+  }))
 }
 
 /**

@@ -1,14 +1,19 @@
 // Teacher dashboard: date / student filters (left sidebar) + records by step with delete buttons.
-// Data: Firestore collections questions / analyses / projectLogs / submissions (live updates).
+// Data: Firestore collections practice / questions / analyses / projectLogs / submissions (live updates).
 import { deleteRecord, getSubmissionFile, storeErrorMessage, subscribeAllRecords } from './store.js'
 import { PLAN_FIELDS } from './plan-fields.js'
 import { renderMarkdown } from './markdown.js'
-import { downloadNotebook, notebookCells } from './notebook.js'
+import { CONCEPTS } from './problems.js'
+import { downloadNotebook, notebookCells, notebookCellsWithOutputs } from './notebook.js'
+import { buildNotebookView } from './notebook-view.js'
 import { buildSlides } from './slides.js'
 import { chips, el } from './dom.js'
 import { showToast } from './toast.js'
 
+const PRACTICE_TOTAL = CONCEPTS.reduce((sum, concept) => sum + concept.problems.length, 0)
+
 const STEPS = [
+  { key: 'practice', collection: 'practice', label: '문제풀기' },
   { key: 'questions', collection: 'questions', label: '오류 피드백' },
   { key: 'analyses', collection: 'analyses', label: '학습 분석' },
   { key: 'projects', collection: 'projectLogs', label: '프로젝트 가이드' },
@@ -52,6 +57,7 @@ export function setupTeacherDashboard() {
     summary: document.querySelector('#filter-summary'),
     stats: {
       students: document.querySelector('#stat-students'),
+      practice: document.querySelector('#stat-practice'),
       questions: document.querySelector('#stat-questions'),
       analyses: document.querySelector('#stat-analyses'),
       projects: document.querySelector('#stat-projects'),
@@ -59,7 +65,7 @@ export function setupTeacherDashboard() {
     },
   }
 
-  let records = { questions: [], analyses: [], projectLogs: [], submissions: [] }
+  let records = { practice: [], questions: [], analyses: [], projectLogs: [], submissions: [] }
   let selectedDates = new Set()
   const excludedUsers = new Set()
   const openIds = new Set() // keep opened records open when the list re-renders
@@ -158,6 +164,7 @@ export function setupTeacherDashboard() {
   // ---------- records ----------
 
   function badgeFor(r) {
+    if (r.collection === 'practice') return `총 ${(r.solved ?? []).length} / ${PRACTICE_TOTAL}문제`
     if (r.collection === 'questions') {
       return (r.errorMessage || '').split('\n').find((line) => line.trim()) || '오류 메시지 없이 질문'
     }
@@ -188,8 +195,43 @@ export function setupTeacherDashboard() {
     )
   }
 
+  /** 문제풀기: for each concept, how many problems are solved and which ones. */
+  function practiceTable(r) {
+    const solved = new Set(r.solved ?? [])
+    const cell = (tag, text, className = '') => el(tag, className, text)
+    const rows = CONCEPTS.map((concept, c) => {
+      const numbers = concept.problems.map((_, i) => i + 1).filter((n) => solved.has(`${concept.id}-${n}`))
+      const marks = el(
+        'td',
+        'practice-table__marks',
+        '',
+        ...concept.problems.map((_, i) => {
+          const done = numbers.includes(i + 1)
+          const mark = el('span', done ? 'practice-mark is-solved' : 'practice-mark', String(i + 1))
+          mark.title = `${c + 1}-${i + 1} ${concept.problems[i].title} · ${done ? '풀었음' : '아직'}`
+          return mark
+        }),
+        el('span', 'practice-table__list', numbers.length ? `${numbers.map((n) => `${n}번`).join(', ')}` : '아직 없음'),
+      )
+      return el('tr', '', '', cell('th', `${c + 1}. ${concept.title}`), cell('td', `${numbers.length} / ${concept.problems.length}`, 'mono'), marks)
+    })
+    const table = el(
+      'table',
+      'practice-table',
+      '',
+      el('thead', '', '', el('tr', '', '', cell('th', '단계'), cell('th', '푼 개수'), cell('th', '푼 문제 번호'))),
+      el('tbody', '', '', ...rows),
+      el('tfoot', '', '', el('tr', '', '', cell('th', '전체'), cell('td', `${solved.size} / ${PRACTICE_TOTAL}`, 'mono'), cell('td', `모두 ${solved.size}문제를 풀었어요.`))),
+    )
+    return table
+  }
+
   function fillBody(body, r) {
     const meta = r.model ? el('p', 'record__meta', `AI: ${r.provider ?? ''} · ${r.model}`) : null
+    if (r.collection === 'practice') {
+      body.append(section('단계별로 푼 문제', practiceTable(r)), el('p', 'record__meta', '날짜와 시간은 마지막으로 문제를 푼 때예요.'))
+      return
+    }
     if (r.collection === 'questions') {
       body.append(
         ...[
@@ -204,15 +246,43 @@ export function setupTeacherDashboard() {
     } else if (r.collection === 'analyses') {
       body.append(...[section('학습 분석 결과', markdownBlock(r.result)), meta].filter(Boolean))
     } else if (r.collection === 'submissions') {
+      // The uploaded file as it is. It is read only when asked for, so the record list stays light.
+      let original // Promise<string | null>
+      const loadOriginal = () => (original ??= getSubmissionFile(r.id).catch((error) => {
+        original = undefined
+        throw error
+      }))
+
+      // what is in the file: code and text cells at once, printed results after "실행 결과도 보기"
+      const view = el('div', 'notebook-wrap', '', buildNotebookView(notebookCells(r.notebook ?? '')))
+      const withOutputs = el('button', 'button button--small button--outline', '실행 결과도 보기')
+      withOutputs.type = 'button'
+      withOutputs.addEventListener('click', async () => {
+        withOutputs.disabled = true
+        try {
+          const text = await loadOriginal()
+          if (text === null) {
+            showToast('원본 파일이 없는 제출이라 실행 결과는 볼 수 없어요.', 6000)
+            return
+          }
+          view.replaceChildren(buildNotebookView(notebookCellsWithOutputs(text)))
+          withOutputs.hidden = true
+        } catch (error) {
+          console.error(error)
+          showToast(`파일을 불러오지 못했어요. ${storeErrorMessage(error)}`, 6000)
+        } finally {
+          withOutputs.disabled = false
+        }
+      })
+
       const download = el('button', 'button button--small button--outline', '.ipynb 원본 내려받기')
       download.type = 'button'
-      // The file the student uploaded, as it is. It is read only now, so the record list stays light.
       download.addEventListener('click', async () => {
         download.disabled = true
         try {
-          const original = await getSubmissionFile(r.id)
-          if (original === null) showToast('원본 파일이 없는 제출이에요. 코드와 설명 글만 담은 파일로 내려받아요.', 6000)
-          downloadNotebook(r.fileName ?? 'project.ipynb', original ?? r.notebook ?? '')
+          const text = await loadOriginal()
+          if (text === null) showToast('원본 파일이 없는 제출이에요. 코드와 설명 글만 담은 파일로 내려받아요.', 6000)
+          downloadNotebook(r.fileName ?? 'project.ipynb', text ?? r.notebook ?? '')
         } catch (error) {
           console.error(error)
           showToast(`파일을 내려받지 못했어요. ${storeErrorMessage(error)}`, 6000)
@@ -220,20 +290,25 @@ export function setupTeacherDashboard() {
           download.disabled = false
         }
       })
+
       body.append(
-        el('div', 'record__actions', '', download),
-        el(
-          'div',
-          'slide-grid',
-          '',
-          ...buildSlides({
-            plan: r.plan,
-            steps: r.steps ?? [],
-            cells: notebookCells(r.notebook ?? ''),
-            fileName: r.fileName ?? '',
-            author: userName(r),
-            date: r.createdAt,
-          }),
+        el('div', 'record__actions', '', withOutputs, download),
+        section(`제출한 Colab 파일 · ${r.fileName ?? ''}`, view),
+        section(
+          '발표 슬라이드',
+          el(
+            'div',
+            'slide-grid',
+            '',
+            ...buildSlides({
+              plan: r.plan,
+              steps: r.steps ?? [],
+              cells: notebookCells(r.notebook ?? ''),
+              fileName: r.fileName ?? '',
+              author: userName(r),
+              date: r.createdAt,
+            }),
+          ),
         ),
       )
     } else {

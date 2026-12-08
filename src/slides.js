@@ -1,10 +1,16 @@
-// Presentation slides (발표 슬라이드), shared by the student page (05 프로젝트 제출) and the teacher dashboard.
+// Presentation slides (발표 슬라이드), shared by the student page (03 프로젝트 제출) and the teacher dashboard.
 // The deck below is fixed (same slides, same order, same design); only the student's own
 // writing (plan ①~⑧), the checked steps and the uploaded code change from deck to deck.
 //
 //   표지 → 프로젝트 소개 → 입력과 출력 → 변수와 자료형 → 제어 구조 → 제작 과정
-//   → 완성 코드 (as many slides as the code needs) → 걱정했던 부분 → 마무리
+//   → 완성 코드 (as many slides as the code needs) → 마무리
+// (⑧ 걱정되는 부분 is for the AI guide and the teacher only; it is not shown in the presentation.)
 // (제어 구조 becomes one slide per structure when the writing is too long for one slide.)
+//
+// Required plan items (프로젝트 소개, 입력, 출력, 필요한 변수와 자료형, 선택 구조, 반복 구조) are always
+// on the slides; one that is still empty shows a grey "(작성하지 않음)".
+// Optional parts are left out completely while they are empty: no ⑦ 중첩 제어 구조 row,
+// no 제작 과정 slide before the guide is made, no 완성 코드 slide before a file is uploaded.
 //
 // Sizes inside a slide use container units (cqw), so a slide looks the same at any width:
 // preview, full screen, teacher dashboard and paper.
@@ -13,6 +19,7 @@ import { el } from './dom.js'
 
 const EMPTY = '(작성하지 않음)'
 const PLAN_LABEL = Object.fromEntries(PLAN_FIELDS.map((field) => [field.key, field.label]))
+const REQUIRED = new Set(PLAN_FIELDS.filter((field) => field.required).map((field) => field.key))
 
 // One code slide holds about this much (see .slide__code in app.css).
 const CODE_COLUMNS = 84
@@ -117,8 +124,8 @@ export function buildSlides({ plan = {}, steps = [], cells = [], fileName = '', 
   // 변수와 자료형
   add('variables', '변수와 자료형', box(PLAN_LABEL.variables, value('variables'))).dataset.size = sizeOf(value('variables'))
 
-  // 제어 구조
-  const structures = ['selection', 'loop', 'nested']
+  // 제어 구조: 선택 구조 and 반복 구조 always; 중첩 제어 구조 (optional) only when written
+  const structures = ['selection', 'loop', 'nested'].filter((key) => REQUIRED.has(key) || value(key))
   if (structures.reduce((sum, key) => sum + value(key).length, 0) <= CONTROL_ON_ONE_SLIDE) {
     add(
       'control',
@@ -138,21 +145,11 @@ export function buildSlides({ plan = {}, steps = [], cells = [], fileName = '', 
     ...steps.map((step, i) => el('li', step.done ? 'is-done' : '', '', el('span', 'slide__check', step.done ? '✓' : ''), el('span', 'slide__step-title', `${i + 1}. ${step.title}`))),
   )
   stepList.dataset.columns = steps.length > 6 ? '2' : '1'
-  add(
-    'steps',
-    '제작 과정',
-    steps.length
-      ? el('p', 'slide__note', `길라잡이의 안내 ${steps.length}단계 중 ${doneCount}단계 완료`)
-      : el('p', 'slide__note is-empty', "'프로젝트 가이드'에서 코드 가이드라인을 만들면 단계가 여기에 나타나요."),
-    steps.length ? stepList : null,
-  )
+  if (steps.length) add('steps', '제작 과정', el('p', 'slide__note', `길라잡이의 안내 ${steps.length}단계 중 ${doneCount}단계 완료`), stepList)
 
   // 완성 코드
   const pages = codePages(cells)
   const shown = pages.slice(0, MAX_CODE_SLIDES)
-  if (!shown.length) {
-    add('code', '완성 코드', el('p', 'slide__note is-empty', '완성한 Colab 파일(.ipynb)을 올리면 코드가 여기에 나타나요.'))
-  }
   shown.forEach((code, i) => {
     const last = i === shown.length - 1
     add(
@@ -162,9 +159,6 @@ export function buildSlides({ plan = {}, steps = [], cells = [], fileName = '', 
       last && pages.length > shown.length ? el('p', 'slide__note', `코드가 길어 앞부분만 실었어요. 전체 코드는 제출한 파일(${fileName})에 있어요.`) : null,
     )
   })
-
-  // 걱정했던 부분
-  add('worries', '걱정했던 부분', el('span', 'slide__label', PLAN_LABEL.worries), writing(value('worries'), 'slide__text slide__text--lead')).dataset.size = sizeOf(value('worries'))
 
   // 마무리
   add('end', '', el('h4', 'slide__end-title', '감사합니다'), el('p', 'slide__cover-meta', '궁금한 점이 있으면 질문해 주세요.'))
