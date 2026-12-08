@@ -46,19 +46,53 @@
       </div>
 
       <div class="tabs" role="tablist" aria-label="학생 활동">
-        <button class="tab" role="tab" id="tab-feedback" aria-controls="panel-feedback" aria-selected="true">
-          <span class="tab__num mono">01</span> 오류 피드백
+        <button class="tab" role="tab" id="tab-practice" aria-controls="panel-practice" aria-selected="true">
+          <span class="tab__num mono">01</span> 문제풀기
+        </button>
+        <button class="tab" role="tab" id="tab-feedback" aria-controls="panel-feedback" aria-selected="false" tabindex="-1">
+          <span class="tab__num mono">02</span> 오류 피드백
         </button>
         <button class="tab" role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">
-          <span class="tab__num mono">02</span> 학습 분석
+          <span class="tab__num mono">03</span> 학습 분석
         </button>
         <button class="tab" role="tab" id="tab-project" aria-controls="panel-project" aria-selected="false" tabindex="-1">
-          <span class="tab__num mono">03</span> 프로젝트 가이드
+          <span class="tab__num mono">04</span> 프로젝트 가이드
+        </button>
+        <button class="tab" role="tab" id="tab-submit" aria-controls="panel-submit" aria-selected="false" tabindex="-1">
+          <span class="tab__num mono">05</span> 프로젝트 제출
         </button>
       </div>
 
-      <!-- 01. Error feedback -->
-      <section class="panel" role="tabpanel" id="panel-feedback" aria-labelledby="tab-feedback">
+      <!-- 01. Practice problems (rendered by src/practice.js from src/problems.js) -->
+      <section class="panel" role="tabpanel" id="panel-practice" aria-labelledby="tab-practice">
+        <div class="panel__head">
+          <h2>개념별 문제풀기</h2>
+          <p>개념을 고르고 난이도 하 → 중 → 상 순서로 풀어 보세요. 문제마다 정답 코드를 쓰고 '정답 확인'을 누르면 맞았는지 알려 줘요. 변수 이름이나 띄어쓰기는 달라도 괜찮아요.</p>
+          <p class="quota-note">
+            <span>풀다가 오류가 나면 '오류 피드백'에서 힌트를 받을 수 있어요.</span>
+            <span id="pr-total" class="quota-pill">전체 0 / 25 문제 완료</span>
+          </p>
+        </div>
+
+        <div id="pr-concepts" class="concept-tabs" role="group" aria-label="개념 선택"></div>
+
+        <div class="practice-head">
+          <div class="practice-head__text">
+            <div class="practice-head__title">
+              <h3 id="pr-title"></h3>
+              <span id="pr-progress" class="quota-pill"></span>
+            </div>
+            <div id="pr-summary" class="markdown practice-head__summary"></div>
+          </div>
+          <div id="pr-levels" class="level-filter" role="group" aria-label="난이도 선택"></div>
+        </div>
+
+        <ol id="pr-list" class="problem-list" aria-live="polite"></ol>
+        <p id="pr-empty" class="empty-text" hidden>이 난이도의 문제가 없어요. 다른 난이도를 골라 보세요.</p>
+      </section>
+
+      <!-- 02. Error feedback -->
+      <section class="panel" role="tabpanel" id="panel-feedback" aria-labelledby="tab-feedback" hidden>
         <div class="panel__head">
           <h2>오류 코드 피드백</h2>
           <p>오류가 난 코드와 오류 메시지를 붙여넣으면 어디를 살펴봐야 할지 힌트를 받을 수 있어요. 정답 코드는 바로 알려주지 않아요.</p>
@@ -119,7 +153,7 @@
         </div>
       </section>
 
-      <!-- 02. Learning analysis -->
+      <!-- 03. Learning analysis -->
       <section class="panel" role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" hidden>
         <div class="panel__head">
           <h2>나의 학습 분석</h2>
@@ -167,7 +201,7 @@
         </div>
       </section>
 
-      <!-- 03. Project guide -->
+      <!-- 04. Project guide -->
       <section class="panel panel--project" role="tabpanel" id="panel-project" aria-labelledby="tab-project" hidden>
         <div class="panel__head">
           <h2>내 프로젝트 계획서</h2>
@@ -270,6 +304,57 @@
               <p id="guide-submitted" class="guide-footer__text">아직 제출하지 않았어요.</p>
               <button id="guide-submit" class="button button--sky-outline" type="button">현재 상태 제출</button>
             </footer>
+          </section>
+        </div>
+      </section>
+
+      <!-- 05. Project submission (slides are built by src/slides.js) -->
+      <section class="panel" role="tabpanel" id="panel-submit" aria-labelledby="tab-submit" hidden>
+        <div class="panel__head">
+          <h2>프로젝트 제출</h2>
+          <p>완성한 Colab 파일(.ipynb)을 올리면 '프로젝트 가이드'에서 쓴 계획서와 합쳐 발표 슬라이드가 만들어져요. 슬라이드를 확인한 뒤 선생님께 제출하세요.</p>
+        </div>
+
+        <div class="split split--wide-right">
+          <section class="card submit-card">
+            <header class="card__head">
+              <h3>① 완성한 파일 올리기</h3>
+            </header>
+            <label id="sb-drop" class="file-drop" for="sb-file">
+              <span class="file-drop__icon" aria-hidden="true">📄</span>
+              <strong>여기를 눌러 .ipynb 파일을 고르거나, 파일을 끌어다 놓으세요</strong>
+              <small>Colab 메뉴의 [파일 &gt; 다운로드 &gt; .ipynb 다운로드]로 받은 파일이에요.</small>
+              <input id="sb-file" class="file-drop__input" type="file" accept=".ipynb" />
+            </label>
+            <div id="sb-file-info" class="file-info" hidden>
+              <span class="file-info__text">
+                <strong id="sb-file-name"></strong>
+                <small id="sb-file-meta"></small>
+              </span>
+              <button id="sb-file-remove" class="button button--small button--outline" type="button">파일 빼기</button>
+            </div>
+            <p id="sb-file-error" class="form-note form-note--error" role="alert"></p>
+            <p class="field__hint submit-card__hint">올린 파일은 실행 결과까지 그대로 선생님께 전달돼요. 1MB 이하의 파일만 올릴 수 있어요.</p>
+
+            <header class="card__head submit-card__step">
+              <h3>② 선생님께 제출</h3>
+            </header>
+            <p id="sb-note" class="form-note"></p>
+            <button id="sb-submit" class="button button--primary" type="button" disabled>선생님께 제출</button>
+            <p id="sb-status" class="form-note">아직 제출하지 않았어요.</p>
+            <p class="field__hint submit-card__hint">슬라이드의 글을 고치려면 '프로젝트 가이드'의 계획서를 수정하세요. 여러 번 제출하면 마지막 제출이 최신 기록이에요.</p>
+          </section>
+
+          <section class="card slides-card">
+            <header class="card__head">
+              <h3>발표 슬라이드</h3>
+              <span class="slides-card__actions">
+                <button id="sb-present" class="button button--small button--primary" type="button">발표 시작</button>
+                <button id="sb-print" class="button button--small button--outline" type="button">인쇄 · PDF로 저장</button>
+              </span>
+            </header>
+            <div id="sb-slides"></div>
+            <p class="field__hint deck-hint">발표 중에는 → ← 키나 클릭으로 넘기고, Esc 키로 끝내요.</p>
           </section>
         </div>
       </section>

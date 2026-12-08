@@ -81,7 +81,7 @@
           <p id="filter-summary" class="filter-summary">날짜를 선택해 주세요.</p>
         </div>
 
-        <div class="stat-grid">
+        <div class="stat-grid stat-grid--5">
           <div class="stat-card">
             <span class="stat-card__label">학생 수</span>
             <strong id="stat-students" class="stat-card__value mono">0</strong>
@@ -98,6 +98,10 @@
             <span class="stat-card__label">프로젝트 가이드</span>
             <strong id="stat-projects" class="stat-card__value mono">0</strong>
           </div>
+          <div class="stat-card">
+            <span class="stat-card__label">프로젝트 제출</span>
+            <strong id="stat-submissions" class="stat-card__value mono">0</strong>
+          </div>
         </div>
 
         <div class="tabs" role="tablist" aria-label="단계별 기록">
@@ -109,6 +113,9 @@
           </button>
           <button class="tab" role="tab" id="tab-projects" aria-controls="panel-projects" aria-selected="false" tabindex="-1">
             <span class="tab__num mono">03</span> 프로젝트 가이드 <span id="count-projects" class="tab__count">0</span>
+          </button>
+          <button class="tab" role="tab" id="tab-submissions" aria-controls="panel-submissions" aria-selected="false" tabindex="-1">
+            <span class="tab__num mono">04</span> 프로젝트 제출 <span id="count-submissions" class="tab__count">0</span>
           </button>
         </div>
 
@@ -137,6 +144,15 @@
           </div>
           <div id="list-projects" class="record-list"></div>
           <p id="empty-projects" class="empty-text">선택한 조건에 해당하는 기록이 없어요.</p>
+        </section>
+
+        <section class="panel" role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" hidden>
+          <div class="panel__head">
+            <h2>프로젝트 제출 기록</h2>
+            <p>학생이 제출한 프로젝트 발표 슬라이드를 확인하고, 올린 Colab 파일(.ipynb)을 내려받습니다. 내려받는 파일은 학생이 올린 원본 그대로입니다(실행 결과 포함).</p>
+          </div>
+          <div id="list-submissions" class="record-list"></div>
+          <p id="empty-submissions" class="empty-text">선택한 조건에 해당하는 기록이 없어요.</p>
         </section>
       </main>
     </div>

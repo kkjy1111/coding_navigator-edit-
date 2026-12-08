@@ -9,7 +9,7 @@ rules_version = '2';
 // - 관리자(교사): 아래 isAdmin()의 UID 목록. .env.local 의 VITE_ADMIN_UIDS 와 같게 유지하세요.
 //
 // 하루 사용 횟수 (한국 시간 기준)
-// - 오류 피드백 질문 3번, 코드 가이드라인 만들기 3번
+// - 오류 피드백 질문 3번, 코드 가이드라인 만들기 3번 (프로젝트 제출은 횟수 제한 없음)
 // - dailyCounts/{UID}_{날짜번호} 문서를 기록과 같은 트랜잭션에서 1씩 올려야만 저장됩니다.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -116,7 +116,7 @@ service cloud.firestore {
         && s.steps is list && s.steps.size() == s.total;
     }
 
-    // ---------- 01 오류 피드백 ----------
+    // ---------- 02 오류 피드백 ----------
     match /questions/{id} {
       allow read: if readsOwn() || isAdmin();
       allow delete: if isAdmin();
@@ -140,7 +140,7 @@ service cloud.firestore {
         && countIncreased('questions');
     }
 
-    // ---------- 02 학습 분석 ----------
+    // ---------- 03 학습 분석 ----------
     match /analyses/{id} {
       allow read: if readsOwn() || isAdmin();
       allow delete: if isAdmin();
@@ -160,7 +160,7 @@ service cloud.firestore {
         && incoming().messages[1].content == incoming().result;
     }
 
-    // ---------- 03 프로젝트 가이드 (버튼을 누를 때마다 쌓이는 기록) ----------
+    // ---------- 04 프로젝트 가이드 (버튼을 누를 때마다 쌓이는 기록) ----------
 
     // "코드 가이드라인 만들기" — 하루 3번
     function isGuideLog(d) {
@@ -197,7 +197,7 @@ service cloud.firestore {
         && (isGuideLog(incoming()) || isSubmitLog(incoming()));
     }
 
-    // ---------- 03 프로젝트 가이드 (학생별 최신 상태, 문서 ID = 학생 UID) ----------
+    // ---------- 04 프로젝트 가이드 (학생별 최신 상태, 문서 ID = 학생 UID) ----------
     match /projects/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow create, update: if signedIn()
@@ -211,6 +211,42 @@ service cloud.firestore {
         && incoming().checks is map && incoming().checks.size() <= 12
         && (incoming().submission == null || validSubmission(incoming().submission))
         && incoming().updatedAt == request.time;
+    }
+
+    // ---------- 05 프로젝트 제출 ("선생님께 제출"을 누를 때마다 쌓이는 기록) ----------
+    // notebook: 학생이 올린 .ipynb에서 코드·설명 셀만 남긴 JSON 글자 (앱의 notebook.js와 같은 길이 제한)
+    // 원본 파일은 아래 submissionFiles 에 같은 문서 ID로 함께 저장됩니다.
+    match /submissions/{id} {
+      allow read: if readsOwn() || isAdmin();
+      allow delete: if isAdmin();
+      allow create: if signedIn()
+        && incoming().keys().hasOnly(['uid', 'name', 'email', 'step', 'plan', 'steps', 'fileName', 'notebook', 'createdAt', 'clientCreatedAt'])
+        && incoming().keys().hasAll(['uid', 'name', 'email', 'step', 'plan', 'steps', 'fileName', 'notebook', 'createdAt', 'clientCreatedAt'])
+        && ownedByMe(incoming())
+        && createdNow(incoming())
+        && incoming().step == '프로젝트 제출'
+        && validPlan(incoming().plan)
+        && incoming().steps is list && incoming().steps.size() <= 12
+        && incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 200
+        && incoming().notebook is string && incoming().notebook.size() >= 1 && incoming().notebook.size() <= 250000;
+    }
+
+    // ---------- 05 프로젝트 제출: 올린 .ipynb 원본 (문서 ID = submissions 의 문서 ID) ----------
+    // content: 파일 내용 그대로. Firestore 문서 하나는 약 1MB까지만 저장되므로 1,000,000자 이하
+    match /submissionFiles/{id} {
+      allow read: if readsOwn() || isAdmin();
+      allow delete: if isAdmin();
+      // 본인의 제출 기록(submissions/{id})과 같은 묶음(batch)으로 저장할 때만 허용
+      allow create: if signedIn()
+        && incoming().keys().hasOnly(['uid', 'fileName', 'content', 'createdAt'])
+        && incoming().keys().hasAll(['uid', 'fileName', 'content', 'createdAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 200
+        && incoming().content is string && incoming().content.size() >= 1 && incoming().content.size() <= 1000000
+        && existsAfter(/databases/$(database)/documents/submissions/$(id))
+        && getAfter(/databases/$(database)/documents/submissions/$(id)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/submissions/$(id)).data.fileName == incoming().fileName;
     }
 
     // ---------- 하루 사용 횟수 카운터 (문서 ID = UID_날짜번호) ----------

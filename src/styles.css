@@ -80,6 +80,14 @@ img {
   font-family: var(--mono);
 }
 
+/* Show code exactly as typed: without this the code font draws != as ≠ and == as one long sign. */
+code,
+pre,
+textarea,
+.mono {
+  font-variant-ligatures: none;
+}
+
 .container {
   width: 100%;
   max-width: 1160px;

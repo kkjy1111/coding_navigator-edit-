@@ -521,3 +521,352 @@ body[data-auth='pending'] .app-main {
     margin-bottom: 8px;
   }
 }
+
+.stat-grid--5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+/* ---------- presentation slides (student: 프로젝트 제출, teacher: 프로젝트 제출 기록) ---------- */
+/* A slide is always 16:9. Sizes inside use cqw (1cqw = 1% of the slide width),
+   so the slide looks the same in the preview, in full screen and on paper. */
+
+.slide {
+  container-type: inline-size;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text);
+}
+
+.slide__page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 4cqw 5.5cqw 2.4cqw;
+  font-size: 2.5cqw;
+  line-height: 1.5;
+}
+
+.slide__head {
+  padding-bottom: 1.4cqw;
+  border-bottom: 0.3cqw solid var(--text);
+}
+
+.slide__title {
+  margin: 0;
+  font-size: 3.6cqw;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.slide__title::before {
+  content: '';
+  display: inline-block;
+  width: 1.1cqw;
+  height: 3cqw;
+  margin-right: 1.4cqw;
+  border-radius: 0.4cqw;
+  background: var(--primary);
+  vertical-align: -0.35cqw;
+}
+
+.slide__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.2cqw;
+  min-height: 0;
+  padding-block: 2cqw;
+  overflow: hidden;
+}
+
+.slide__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  color: var(--muted);
+  font-size: 1.4cqw;
+  white-space: nowrap;
+}
+
+.slide__foot span:first-child,
+.slide__step-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* longer writing -> smaller letters (set by slides.js) */
+.slide[data-size='m'] .slide__page {
+  font-size: 2cqw;
+}
+
+.slide[data-size='s'] .slide__page {
+  font-size: 1.55cqw;
+}
+
+.slide[data-size='xs'] .slide__page {
+  font-size: 1.25cqw;
+}
+
+.slide .is-empty {
+  color: var(--muted);
+}
+
+.slide__label {
+  display: block;
+  color: var(--primary);
+  font-size: 1.6cqw;
+  font-weight: 800;
+}
+
+.slide__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.slide__text--lead {
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.slide__note {
+  color: var(--text-2);
+  font-size: 1.9cqw;
+}
+
+.slide__box {
+  display: grid;
+  align-content: start;
+  gap: 0.8cqw;
+  min-width: 0;
+  padding: 2.2cqw 2.6cqw;
+  border: 0.2cqw solid var(--border);
+  border-radius: 1.4cqw;
+  background: var(--surface-2);
+}
+
+.slide__flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 2cqw;
+}
+
+.slide__arrow {
+  align-self: center;
+  color: var(--primary);
+  font-size: 4.5cqw;
+  font-weight: 800;
+}
+
+.slide__rows {
+  display: grid;
+  grid-template-columns: 17cqw minmax(0, 1fr);
+  margin: 0;
+  overflow: hidden;
+  border: 0.2cqw solid var(--border);
+  border-radius: 1.4cqw;
+}
+
+.slide__rows dt,
+.slide__rows dd {
+  margin: 0;
+  padding: 1.5cqw 2cqw;
+  border-top: 0.2cqw solid var(--border);
+}
+
+.slide__rows dt:first-of-type,
+.slide__rows dd:first-of-type {
+  border-top: 0;
+}
+
+.slide__rows dt {
+  background: var(--surface-2);
+  color: var(--primary);
+  font-size: 1.7cqw;
+  font-weight: 800;
+}
+
+.slide__rows dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.slide__steps {
+  display: grid;
+  gap: 0.9cqw 2.4cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 2.1cqw;
+}
+
+.slide__steps[data-columns='2'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  font-size: 1.7cqw;
+}
+
+.slide__steps li {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  min-width: 0;
+  padding: 0.8cqw 1.4cqw;
+  border: 0.2cqw solid var(--border);
+  border-radius: 1cqw;
+}
+
+.slide__steps li.is-done {
+  border-color: #a7f3d0;
+  background: var(--accent-soft);
+}
+
+.slide__check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4cqw;
+  height: 2.4cqw;
+  border: 0.3cqw solid #cbd5e1;
+  border-radius: 0.6cqw;
+  color: #ffffff;
+  font-size: 1.5cqw;
+  font-weight: 800;
+}
+
+.is-done .slide__check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* light code box: easy to read on a projector and on paper */
+.slide[data-kind='code'] .slide__body {
+  justify-content: flex-start;
+}
+
+.slide__code {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 1.6cqw 2cqw;
+  overflow: hidden;
+  border: 0.2cqw solid var(--border);
+  border-radius: 1.2cqw;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 1.55cqw;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* cover and last slide */
+.slide[data-kind='cover'] .slide__page,
+.slide[data-kind='end'] .slide__page {
+  padding-left: 9cqw;
+  border-left: 2.6cqw solid var(--primary);
+}
+
+.slide__kicker {
+  color: var(--primary);
+  font-size: 1.9cqw;
+  font-weight: 800;
+}
+
+.slide__cover-title,
+.slide__end-title {
+  margin: 0;
+  font-size: 5.6cqw;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.slide__cover-meta {
+  color: var(--text-2);
+  font-size: 2.2cqw;
+}
+
+/* ---------- deck viewer (one slide at a time) ---------- */
+
+.deck {
+  display: grid;
+  gap: 12px;
+}
+
+.deck__stage {
+  display: grid;
+  outline: none;
+}
+
+.deck__stage:focus-visible {
+  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+@media screen {
+  .deck__stage .slide[data-current='false'] {
+    display: none;
+  }
+}
+
+.deck__bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.deck__count {
+  min-width: 64px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* full-screen presentation: the slide fills the screen, keeping 16:9 */
+.deck__stage:fullscreen {
+  place-items: center;
+  background: #000000;
+  cursor: pointer;
+}
+
+.deck__stage:fullscreen .slide {
+  width: min(100vw, calc(100vh * 16 / 9));
+  border: 0;
+  border-radius: 0;
+}
+
+/* all slides at once (teacher dashboard) */
+.slide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.record__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 760px) {
+  .stat-grid--5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .slide-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

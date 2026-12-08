@@ -1,4 +1,4 @@
-// 03. Project guide: plan (①~⑧) -> AI step-by-step guide -> self-check list -> submit status to teacher.
+// 04. Project guide: plan (①~⑧) -> AI step-by-step guide -> self-check list -> submit status to teacher.
 import { ApiError, aiConfig, generateText } from './api.js'
 import { MIN_PROJECT_STEPS, PROJECT_RETRY_NOTE, PROJECT_SYSTEM, buildProjectPrompt, parseProjectGuide } from './prompts.js'
 import { PLAN_FIELDS } from './plan-fields.js'
@@ -322,4 +322,7 @@ export async function setupProject() {
   })
   renderGuide()
   refreshGuideQuota()
+
+  // 05 프로젝트 제출 builds the slides from the plan and the checks being edited here.
+  return { getDraft: () => draft }
 }

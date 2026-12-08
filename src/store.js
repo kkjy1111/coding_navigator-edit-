@@ -1,10 +1,12 @@
 // Data layer (Cloud Firestore).
 //
 // Collections
-// - questions      : 01 오류 피드백 — one document per "힌트 받기"
-// - analyses       : 02 학습 분석 — one document per "학습 분석 받기"
-// - projectLogs    : 03 프로젝트 가이드 — one document per "코드 가이드라인 만들기" / "현재 상태 제출"
-// - projects/{uid} : 03 프로젝트 가이드 — the student's latest plan + check status (teacher dashboard)
+// - questions      : 02 오류 피드백 — one document per "힌트 받기"
+// - analyses       : 03 학습 분석 — one document per "학습 분석 받기"
+// - projectLogs    : 04 프로젝트 가이드 — one document per "코드 가이드라인 만들기" / "현재 상태 제출"
+// - projects/{uid} : 04 프로젝트 가이드 — the student's latest plan + check status (teacher dashboard)
+// - submissions    : 05 프로젝트 제출 — one document per "선생님께 제출" (plan, checked steps, cells of the notebook)
+// - submissionFiles/{same id} : 05 프로젝트 제출 — the uploaded .ipynb file as it is (read only when needed)
 // - dailyCounts/{uid}_{day} : how many times the student used each feature today (Korean time).
 //   Saved in the same transaction as the record, so firestore.rules can enforce the daily limits.
 // Every document stores uid, name, email and step (단계 이름).
@@ -22,11 +24,12 @@ import {
   serverTimestamp,
   setDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { auth, db } from './firebaseConfig.js'
 import { EMPTY_PLAN } from './plan-fields.js'
 
-const STEP = { feedback: '오류 피드백', analysis: '학습 분석', project: '프로젝트 가이드' }
+const STEP = { feedback: '오류 피드백', analysis: '학습 분석', project: '프로젝트 가이드', submit: '프로젝트 제출' }
 
 /** The signed-in Google user (pages call requireLogin() before using the store). */
 export function getCurrentStudent() {
@@ -132,7 +135,7 @@ function newRecord(data) {
   return { ...owner(), ...data, createdAt: serverTimestamp(), clientCreatedAt: new Date().toISOString() }
 }
 
-// ---------- 01 오류 피드백 ----------
+// ---------- 02 오류 피드백 ----------
 
 /**
  * Saved when the student presses "힌트 받기".
@@ -160,7 +163,7 @@ export async function countGuidesToday() {
   return (await getTodayCounts()).guides
 }
 
-// ---------- 02 학습 분석 ----------
+// ---------- 03 학습 분석 ----------
 
 /**
  * Saved when the student presses "학습 분석 받기".
@@ -174,7 +177,7 @@ export async function getLatestAnalysis() {
   return (await listMine('analyses'))[0] ?? null
 }
 
-// ---------- 03 프로젝트 가이드 (student working copy) ----------
+// ---------- 04 프로젝트 가이드 (student working copy) ----------
 
 const EMPTY_PROJECT = {
   plan: { ...EMPTY_PLAN }, // see plan-fields.js
@@ -220,7 +223,7 @@ export async function saveProjectDraft(draft) {
   localStorage.setItem(draftKey(), JSON.stringify(draft))
 }
 
-// ---------- 03 프로젝트 가이드 (sent to Firestore / teacher) ----------
+// ---------- 04 프로젝트 가이드 (sent to Firestore / teacher) ----------
 
 /**
  * Saved when the student presses "코드 가이드라인 만들기".
@@ -263,13 +266,49 @@ export async function submitProjectStatus({ plan, guide, checks }) {
   return submission
 }
 
-// ---------- teacher dashboard (administrators only, see firestore.rules) ----------
-
-export const RECORD_COLLECTIONS = ['questions', 'analyses', 'projectLogs']
+// ---------- 05 프로젝트 제출 ----------
 
 /**
- * Live records of every student in all three collections.
- * onChange receives { questions: [...], analyses: [...], projectLogs: [...] } (newest first).
+ * Saved when the student presses "선생님께 제출".
+ * @param {{ plan, steps, fileName, notebook, original }} data
+ *   steps: [{ id, title, done }]
+ *   notebook: small copy of the .ipynb (cells' text only), original: the file text as it is (see notebook.js)
+ * The record and the original file are two documents with the same id, written together.
+ * The file is kept apart so that lists of records stay small.
+ */
+export async function addSubmission({ original, ...data }) {
+  const ref = doc(collection(db, 'submissions'))
+  const record = newRecord({ step: STEP.submit, ...data })
+  const batch = writeBatch(db)
+  batch.set(ref, record)
+  batch.set(doc(db, 'submissionFiles', ref.id), {
+    uid: getCurrentStudent().uid,
+    fileName: data.fileName,
+    content: original,
+    createdAt: serverTimestamp(),
+  })
+  await batch.commit()
+  return { id: ref.id, ...record, createdAt: record.clientCreatedAt }
+}
+
+/** The uploaded .ipynb file of a submission as text, or null when there is none. (owner or teacher) */
+export async function getSubmissionFile(submissionId) {
+  const snapshot = await getDoc(doc(db, 'submissionFiles', submissionId))
+  return snapshot.exists() ? snapshot.data().content : null
+}
+
+export async function getLatestSubmission() {
+  return (await listMine('submissions'))[0] ?? null
+}
+
+// ---------- teacher dashboard (administrators only, see firestore.rules) ----------
+
+export const RECORD_COLLECTIONS = ['questions', 'analyses', 'projectLogs', 'submissions']
+
+/**
+ * Live records of every student in all the record collections.
+ * onChange receives { questions: [...], analyses: [...], projectLogs: [...], submissions: [...] } (newest first).
+ * A collection that cannot be read (onError) counts as empty, so the others are still shown.
  * Returns a function that stops listening.
  */
 export function subscribeAllRecords(onChange, onError) {
@@ -285,14 +324,26 @@ export function subscribeAllRecords(onChange, onError) {
         loaded.add(name)
         if (loaded.size === RECORD_COLLECTIONS.length) onChange({ ...records })
       },
-      (error) => onError?.(error, name),
+      (error) => {
+        onError?.(error, name)
+        loaded.add(name)
+        if (loaded.size === RECORD_COLLECTIONS.length) onChange({ ...records })
+      },
     ),
   )
   return () => stops.forEach((stop) => stop())
 }
 
-/** Delete one record (questions / analyses / projectLogs). */
+/** Delete one record (questions / analyses / projectLogs / submissions). */
 export async function deleteRecord(collectionName, id) {
   if (!RECORD_COLLECTIONS.includes(collectionName)) throw new Error(`Unknown collection: ${collectionName}`)
+  if (collectionName === 'submissions') {
+    // the uploaded file goes with its record
+    const batch = writeBatch(db)
+    batch.delete(doc(db, 'submissions', id))
+    batch.delete(doc(db, 'submissionFiles', id))
+    await batch.commit()
+    return
+  }
   await deleteDoc(doc(db, collectionName, id))
 }

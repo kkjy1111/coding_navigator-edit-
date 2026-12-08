@@ -1,4 +1,4 @@
-// 02. Learning analysis: question history + AI analysis of strengths / weaknesses.
+// 03. Learning analysis: question history + AI analysis of strengths / weaknesses.
 import { aiConfig, generateText } from './api.js'
 import { ANALYSIS_SYSTEM, buildAnalysisPrompt } from './prompts.js'
 import { addAnalysis, getLatestAnalysis, getQuestions, storeErrorMessage } from './store.js'

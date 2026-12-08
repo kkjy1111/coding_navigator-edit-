@@ -455,6 +455,345 @@ textarea.input {
 }
 
 /* ==========================================================
+   Practice problems
+   ========================================================== */
+
+/* ---------- concept / difficulty pickers ---------- */
+
+.concept-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.concept-tab,
+.level-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.concept-tab {
+  padding: 9px 16px 9px 10px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+
+.concept-tab__num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.concept-tab:hover,
+.level-button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.concept-tab[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.concept-tab[aria-pressed='true'] .concept-tab__num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.concept-tab__count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.concept-tab__count[data-complete='true'] {
+  background: var(--accent-soft);
+  color: #047857;
+}
+
+.concept-tab[aria-pressed='true'] .concept-tab__count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.concept-tab:focus-visible,
+.level-button:focus-visible {
+  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline-offset: 2px;
+}
+
+.practice-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.practice-head h3 {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.practice-head__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.practice-head__summary {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.level-filter {
+  display: flex;
+  gap: 6px;
+}
+
+.level-button {
+  padding: 5px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.level-button__count {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.level-button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: #ffffff;
+}
+
+.level-button[aria-pressed='true'] .level-button__count {
+  color: #cbd5e1;
+}
+
+/* ---------- problem cards ---------- */
+
+.problem-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problem-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.problem-card[data-solved='true'] {
+  border-color: #a7f3d0;
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.problem-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.problem-card__num {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.problem-card__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.level-badge {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.done-badge {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.level-badge[data-level='easy'] {
+  border-color: #a7f3d0;
+  background: var(--accent-soft);
+  color: #047857;
+}
+
+.level-badge[data-level='medium'] {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.level-badge[data-level='hard'] {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.example-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.example {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.example__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.problem-hint {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: 14px;
+}
+
+.problem-hint summary {
+  padding: 8px 12px;
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.problem-hint__body {
+  padding: 0 12px 10px;
+  font-size: 14px;
+}
+
+/* ---------- answer box ---------- */
+
+.answer {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.answer__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.answer__result {
+  display: grid;
+  gap: 6px;
+}
+
+.answer__result:empty {
+  display: none;
+}
+
+.answer__note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.verdict {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.verdict[data-state='pass'] {
+  background: var(--accent-soft);
+  color: #047857;
+}
+
+.verdict[data-state='fail'] {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.verdict[data-state='warn'] {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+@media (max-width: 960px) {
+  .problem-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .problem-card {
+    padding: 16px;
+  }
+
+  .problem-card__head {
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================================
    Project guide (sky theme)
    ========================================================== */
 
@@ -957,5 +1296,180 @@ textarea.plan-input {
   .step-card {
     gap: 12px;
     padding: 16px;
+  }
+}
+
+/* ---------- practice: locked hint ---------- */
+
+.problem-hint--locked {
+  padding: 8px 12px;
+  color: var(--muted);
+}
+
+/* ==========================================================
+   Project submission
+   ========================================================== */
+
+.submit-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.submit-card .card__head {
+  margin-bottom: 0;
+}
+
+.submit-card__step {
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.submit-card__hint {
+  justify-self: start;
+}
+
+.file-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 26px 16px;
+  border: 1.5px dashed #c7d2fe;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.file-drop:hover,
+.file-drop:focus-within,
+.file-drop[data-over='true'] {
+  border-color: var(--primary);
+  background: #e0e7ff;
+}
+
+.file-drop__icon {
+  font-size: 28px;
+}
+
+.file-drop small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* still reachable with the keyboard; the label shows the focus */
+.file-drop__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.file-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.file-info__text {
+  display: grid;
+  min-width: 0;
+}
+
+.file-info__text strong {
+  overflow-wrap: anywhere;
+}
+
+.file-info__text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.slides-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.slides-card .card__head {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.slides-card__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.form-note--error {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.deck-hint {
+  justify-self: start;
+}
+
+/* Printing (인쇄 · PDF로 저장): one slide per landscape page, nothing else. */
+@page slides {
+  size: 338.67mm 190.5mm; /* 16:9, the size of a widescreen slide */
+  margin: 0;
+}
+
+@media print {
+  .site-header,
+  .student-top,
+  .tabs,
+  .toast,
+  .submit-card,
+  .deck__bar,
+  .deck-hint,
+  #panel-submit .panel__head,
+  .slides-card .card__head {
+    display: none !important;
+  }
+
+  :root,
+  body {
+    background: #ffffff;
+  }
+
+  .app-main,
+  #panel-submit,
+  #panel-submit .split,
+  .slides-card,
+  .deck,
+  .deck__stage {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .deck__stage .slide {
+    page: slides;
+    width: 338.67mm;
+    height: 190.5mm;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    break-after: page;
+    break-inside: avoid;
+    /* keep the coloured boxes and bars on paper */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .deck__stage .slide:last-child {
+    break-after: auto;
   }
 }

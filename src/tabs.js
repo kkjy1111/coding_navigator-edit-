@@ -8,7 +8,9 @@ export function setupTabs(tablist) {
       const selected = t === tab
       t.setAttribute('aria-selected', String(selected))
       t.tabIndex = selected ? 0 : -1
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !selected
+      const panel = document.getElementById(t.getAttribute('aria-controls'))
+      panel.hidden = !selected
+      if (selected) panel.dispatchEvent(new Event('tabshow')) // e.g. submit.js redraws the slides
     }
     tab.focus()
   }

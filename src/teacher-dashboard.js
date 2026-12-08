@@ -1,8 +1,10 @@
 // Teacher dashboard: date / student filters (left sidebar) + records by step with delete buttons.
-// Data: Firestore collections questions / analyses / projectLogs (live updates).
-import { deleteRecord, storeErrorMessage, subscribeAllRecords } from './store.js'
+// Data: Firestore collections questions / analyses / projectLogs / submissions (live updates).
+import { deleteRecord, getSubmissionFile, storeErrorMessage, subscribeAllRecords } from './store.js'
 import { PLAN_FIELDS } from './plan-fields.js'
 import { renderMarkdown } from './markdown.js'
+import { downloadNotebook, notebookCells } from './notebook.js'
+import { buildSlides } from './slides.js'
 import { chips, el } from './dom.js'
 import { showToast } from './toast.js'
 
@@ -10,6 +12,7 @@ const STEPS = [
   { key: 'questions', collection: 'questions', label: '오류 피드백' },
   { key: 'analyses', collection: 'analyses', label: '학습 분석' },
   { key: 'projects', collection: 'projectLogs', label: '프로젝트 가이드' },
+  { key: 'submissions', collection: 'submissions', label: '프로젝트 제출' },
 ]
 const SIDEBAR_KEY = 'codeguide:teacher-sidebar'
 
@@ -52,10 +55,11 @@ export function setupTeacherDashboard() {
       questions: document.querySelector('#stat-questions'),
       analyses: document.querySelector('#stat-analyses'),
       projects: document.querySelector('#stat-projects'),
+      submissions: document.querySelector('#stat-submissions'),
     },
   }
 
-  let records = { questions: [], analyses: [], projectLogs: [] }
+  let records = { questions: [], analyses: [], projectLogs: [], submissions: [] }
   let selectedDates = new Set()
   const excludedUsers = new Set()
   const openIds = new Set() // keep opened records open when the list re-renders
@@ -158,6 +162,7 @@ export function setupTeacherDashboard() {
       return (r.errorMessage || '').split('\n').find((line) => line.trim()) || '오류 메시지 없이 질문'
     }
     if (r.collection === 'analyses') return `질문 ${r.questionCount ?? 0}개 분석`
+    if (r.collection === 'submissions') return r.fileName ?? '프로젝트 제출'
     if (r.submission) return `${r.action ?? '현재 상태 제출'} · ${r.submission.doneCount} / ${r.submission.total}단계`
     return r.action ?? '코드 가이드라인 만들기'
   }
@@ -198,6 +203,39 @@ export function setupTeacherDashboard() {
       )
     } else if (r.collection === 'analyses') {
       body.append(...[section('학습 분석 결과', markdownBlock(r.result)), meta].filter(Boolean))
+    } else if (r.collection === 'submissions') {
+      const download = el('button', 'button button--small button--outline', '.ipynb 원본 내려받기')
+      download.type = 'button'
+      // The file the student uploaded, as it is. It is read only now, so the record list stays light.
+      download.addEventListener('click', async () => {
+        download.disabled = true
+        try {
+          const original = await getSubmissionFile(r.id)
+          if (original === null) showToast('원본 파일이 없는 제출이에요. 코드와 설명 글만 담은 파일로 내려받아요.', 6000)
+          downloadNotebook(r.fileName ?? 'project.ipynb', original ?? r.notebook ?? '')
+        } catch (error) {
+          console.error(error)
+          showToast(`파일을 내려받지 못했어요. ${storeErrorMessage(error)}`, 6000)
+        } finally {
+          download.disabled = false
+        }
+      })
+      body.append(
+        el('div', 'record__actions', '', download),
+        el(
+          'div',
+          'slide-grid',
+          '',
+          ...buildSlides({
+            plan: r.plan,
+            steps: r.steps ?? [],
+            cells: notebookCells(r.notebook ?? ''),
+            fileName: r.fileName ?? '',
+            author: userName(r),
+            date: r.createdAt,
+          }),
+        ),
+      )
     } else {
       const parts = [section('프로젝트 계획서', planList(r.plan))]
       if (r.submission) {
@@ -348,8 +386,10 @@ export function setupTeacherDashboard() {
       renderAll()
     },
     (error, name) => {
+      // The other collections are still shown, so report this one in a toast.
       console.error(name, error)
-      els.summary.textContent = `기록을 불러오지 못했어요. ${storeErrorMessage(error)}`
+      const label = STEPS.find((step) => step.collection === name)?.label ?? name
+      showToast(`'${label}' 기록을 불러오지 못했어요. ${storeErrorMessage(error)}`, 9000)
     },
   )
 }

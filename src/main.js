@@ -6,9 +6,11 @@ import './app.css'
 import './student.css'
 import { setupTabs } from './tabs.js'
 import { checkAi } from './ai-status.js'
+import { setupPractice } from './practice.js'
 import { setupFeedback } from './feedback.js'
 import { setupAnalysis } from './analysis.js'
 import { setupProject } from './project.js'
+import { setupSubmit } from './submit.js'
 import { requireLogin, showUserInHeader } from './auth.js'
 
 setupTabs(document.querySelector('.tabs'))
@@ -19,9 +21,11 @@ async function start() {
   document.body.dataset.auth = 'ok'
   showUserInHeader(user)
 
+  setupPractice({ uid: user.uid })
   const analysis = setupAnalysis()
   setupFeedback({ onQuestionAdded: () => analysis.refresh() })
-  setupProject()
+  const project = setupProject()
+  setupSubmit({ getProject: async () => (await project).getDraft() })
 
   // Verify the API key; AI buttons stay disabled until this succeeds.
   checkAi()

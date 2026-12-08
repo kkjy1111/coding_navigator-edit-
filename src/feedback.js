@@ -1,4 +1,4 @@
-// 01. Error feedback: paste code (+ error message) -> AI hint (never the answer code).
+// 02. Error feedback: paste code (+ error message) -> AI hint (never the answer code).
 import { aiConfig, generateText } from './api.js'
 import { HINT_SYSTEM, buildHintPrompt, extractConcepts } from './prompts.js'
 import { DAILY_LIMITS, addQuestion, countQuestionsToday, storeErrorMessage } from './store.js'
