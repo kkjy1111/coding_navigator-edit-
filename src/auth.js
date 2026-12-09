@@ -1,5 +1,13 @@
-// Google login helpers (Firebase Authentication).
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+// Login helpers (Firebase Authentication): Google, and email + password (students sign up themselves).
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from 'firebase/auth'
 import { auth, firebaseReady, googleProvider, missingFirebaseEnv } from './firebaseConfig.js'
 
 export class AuthError extends Error {}
@@ -16,7 +24,25 @@ function friendlyAuthError(error) {
     case 'auth/unauthorized-domain':
       return `이 주소(${location.hostname})는 Firebase에 등록되지 않았습니다. Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 추가하세요.`
     case 'auth/operation-not-allowed':
-      return 'Firebase 콘솔 > Authentication > 로그인 방법에서 Google을 사용 설정하세요.'
+      return '이 로그인 방법이 꺼져 있습니다. Firebase 콘솔 > Authentication > 로그인 방법에서 사용 설정하세요.'
+    // email + password
+    case 'auth/invalid-email':
+      return '이메일 주소 형식이 올바르지 않아요. 다시 확인해 주세요.'
+    case 'auth/missing-password':
+      return '비밀번호를 입력해 주세요.'
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return '이메일 또는 비밀번호가 맞지 않아요. 처음이라면 위에서 회원가입을 선택해 주세요.'
+    case 'auth/email-already-in-use':
+      return '이미 가입된 이메일이에요. 로그인을 선택해 로그인해 주세요. Google 계정으로 가입했다면 Google 로그인 버튼을 눌러 주세요.'
+    case 'auth/weak-password':
+      return '비밀번호가 너무 짧아요. 6자 이상으로 정해 주세요.'
+    case 'auth/too-many-requests':
+      return '시도가 너무 많아 잠시 막혔어요. 몇 분 뒤 다시 시도해 주세요.'
+    case 'auth/user-disabled':
+      return '사용이 중지된 계정이에요. 선생님께 문의해 주세요.'
     case 'auth/invalid-api-key':
     case 'auth/api-key-not-valid.-please-pass-a-valid-api-key.':
       return 'Firebase API 키가 올바르지 않습니다. .env.local의 VITE_FIREBASE_API_KEY를 확인하세요.'
@@ -38,6 +64,59 @@ export async function signInWithGoogle() {
     if (!message) return null
     console.error(error)
     throw new AuthError(message)
+  }
+}
+
+function requireFirebase() {
+  if (!firebaseReady) throw new AuthError(FIREBASE_MISSING_MESSAGE)
+}
+
+function toAuthError(error) {
+  console.error(error)
+  return new AuthError(friendlyAuthError(error) ?? '로그인하지 못했습니다.')
+}
+
+/** Log in with an email and password made on this site. */
+export async function signInWithEmail(email, password) {
+  requireFirebase()
+  try {
+    return (await signInWithEmailAndPassword(auth, email.trim(), password)).user
+  } catch (error) {
+    throw toAuthError(error)
+  }
+}
+
+/**
+ * Sign up with an email and password. The name is saved as the account's display name,
+ * so records and the teacher dashboard show it (Google accounts get theirs from Google).
+ */
+export async function signUpWithEmail({ name, email, password }) {
+  requireFirebase()
+  let user
+  try {
+    user = (await createUserWithEmailAndPassword(auth, email.trim(), password)).user
+  } catch (error) {
+    throw toAuthError(error)
+  }
+  try {
+    await updateProfile(user, { displayName: name.trim() })
+    await user.reload()
+  } catch (error) {
+    // The account exists; only the name is missing. Records then show the email instead.
+    console.warn('Could not save the name:', error)
+  }
+  return auth.currentUser ?? user
+}
+
+/** Send the "reset your password" email. */
+export async function sendPasswordReset(email) {
+  requireFirebase()
+  try {
+    await sendPasswordResetEmail(auth, email.trim())
+  } catch (error) {
+    // Firebase does not say whether an email is registered; only report real problems.
+    if (error?.code === 'auth/user-not-found') return
+    throw toAuthError(error)
   }
 }
 

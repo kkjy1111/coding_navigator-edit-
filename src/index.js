@@ -4,7 +4,16 @@ import '@fontsource-variable/jetbrains-mono'
 import './styles.css'
 import './index.css'
 import { showToast } from './toast.js'
-import { FIREBASE_MISSING_MESSAGE, isAdmin, signInWithGoogle, signOutUser, watchUser } from './auth.js'
+import {
+  FIREBASE_MISSING_MESSAGE,
+  isAdmin,
+  sendPasswordReset,
+  signInWithEmail,
+  signInWithGoogle,
+  signOutUser,
+  signUpWithEmail,
+  watchUser,
+} from './auth.js'
 import { firebaseReady } from './firebaseConfig.js'
 
 // ---------- view switching (home / features) ----------
@@ -29,7 +38,7 @@ function showView() {
 window.addEventListener('hashchange', showView)
 showView()
 
-// ---------- Google login ----------
+// ---------- login (Google, or email + password) ----------
 // The student / teacher buttons are shown only after logging in.
 
 const login = {
@@ -88,6 +97,97 @@ login.button.addEventListener('click', async () => {
   }
 })
 
+// ---------- email + password ----------
+
+const email = {
+  tabs: document.querySelectorAll('.auth-tab'),
+  form: document.querySelector('#email-form'),
+  name: document.querySelector('#email-name'),
+  address: document.querySelector('#email-address'),
+  password: document.querySelector('#email-password'),
+  password2: document.querySelector('#email-password2'),
+  submit: document.querySelector('#email-submit'),
+  reset: document.querySelector('#email-reset'),
+}
+let mode = 'login' // 'login' | 'signup'
+let emailBusy = false
+
+function setMode(next) {
+  mode = next
+  for (const tab of email.tabs) tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode))
+  for (const node of email.form.querySelectorAll('[data-only]')) node.hidden = node.dataset.only !== mode
+  email.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password'
+  email.submit.textContent = mode === 'signup' ? '회원가입' : '이메일로 로그인'
+  showLoginError('')
+}
+
+for (const tab of email.tabs) tab.addEventListener('click', () => setMode(tab.dataset.mode))
+
+/** What is wrong with the form, or '' when it can be sent. */
+function formProblem() {
+  if (mode === 'signup' && !email.name.value.trim()) return '이름을 입력해 주세요.'
+  if (!email.address.value.trim()) return '이메일을 입력해 주세요.'
+  if (!email.password.value) return '비밀번호를 입력해 주세요.'
+  if (mode === 'signup') {
+    if (email.password.value.length < 6) return '비밀번호는 6자 이상으로 정해 주세요.'
+    if (email.password.value !== email.password2.value) return '비밀번호 확인이 비밀번호와 달라요.'
+  }
+  return ''
+}
+
+email.form.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (emailBusy) return
+  const problem = formProblem()
+  showLoginError(problem)
+  if (problem) return
+
+  emailBusy = true
+  email.submit.disabled = true
+  email.submit.textContent = mode === 'signup' ? '가입하는 중…' : '로그인 중…'
+  try {
+    if (mode === 'signup') {
+      const user = await signUpWithEmail({ name: email.name.value, email: email.address.value, password: email.password.value })
+      renderUser(user) // shows the name saved just now
+      showToast(`${user.displayName || '새 친구'}님, 가입을 환영해요!`)
+    } else {
+      const user = await signInWithEmail(email.address.value, email.password.value)
+      showToast(`${user.displayName || '사용자'}님, 환영합니다!`)
+    }
+    email.password.value = ''
+    email.password2.value = ''
+  } catch (error) {
+    showLoginError(error.message)
+  } finally {
+    emailBusy = false
+    email.submit.disabled = false
+    setModeLabel()
+  }
+})
+
+function setModeLabel() {
+  email.submit.textContent = mode === 'signup' ? '회원가입' : '이메일로 로그인'
+}
+
+email.reset.addEventListener('click', async () => {
+  const address = email.address.value.trim()
+  if (!address) {
+    showLoginError('비밀번호를 다시 정할 이메일을 위 칸에 먼저 써 주세요.')
+    email.address.focus()
+    return
+  }
+  showLoginError('')
+  email.reset.disabled = true
+  try {
+    await sendPasswordReset(address)
+    showToast(`${address}(으)로 비밀번호 재설정 메일을 보냈어요. 메일이 없으면 스팸함도 확인해 주세요.`, 7000)
+  } catch (error) {
+    showLoginError(error.message)
+  } finally {
+    email.reset.disabled = false
+  }
+})
+
 login.logout.addEventListener('click', async () => {
   await signOutUser()
   showToast('로그아웃했어요.')
@@ -95,6 +195,6 @@ login.logout.addEventListener('click', async () => {
 
 if (!firebaseReady) showLoginError(FIREBASE_MISSING_MESSAGE)
 if (new URLSearchParams(location.search).get('login') === 'required' && firebaseReady) {
-  showLoginError('먼저 Google 계정으로 로그인해 주세요.')
+  showLoginError('먼저 로그인해 주세요.')
 }
 watchUser(renderUser)

@@ -68,6 +68,10 @@ async function driveToken() {
   if (cached && cached.expiresAt > Date.now()) return cached.token
   const user = auth?.currentUser
   if (!user) throw new ColabError('로그인이 필요해요.')
+  // The Drive permission comes from a Google account; an email + password account has none.
+  if (!user.providerData.some((p) => p.providerId === 'google.com')) {
+    throw new ColabError('이메일로 가입한 계정은 구글 드라이브에 파일을 바로 만들 수 없어요.')
+  }
 
   const provider = new GoogleAuthProvider()
   provider.addScope(DRIVE_SCOPE)

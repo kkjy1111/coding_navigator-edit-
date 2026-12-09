@@ -45,7 +45,7 @@ GitHub에 업로드한 후 Netlify와 연동하여 배포합니다.
 - `src/ai-status.js` — AI 연결 상태 표시. 키가 실제로 확인되어야 AI 버튼이 활성화됨
 - `src/prompts.js` — AI 지시문(정답 코드 제공 금지 등) / `src/plan-fields.js` — 프로젝트 계획서 항목 ①~⑧
 - `src/firebaseConfig.js` — Firebase 초기화(`app`, `auth`, `db`, `googleProvider`), 값은 `VITE_FIREBASE_*` 환경 변수
-- `src/auth.js` — Google 로그인/로그아웃, `requireLogin()`(학생 페이지), `requireAdmin()`(교사 페이지, `VITE_ADMIN_UIDS`)
+- `src/auth.js` — Google 로그인, 이메일/비밀번호 로그인·회원가입(이름은 displayName으로 저장)·비밀번호 재설정 메일, 로그아웃, `requireLogin()`(학생 페이지), `requireAdmin()`(교사 페이지, `VITE_ADMIN_UIDS`)
 - `src/store.js` — Firestore 저장(`practice/{uid}`(문제풀기에서 푼 문제 목록), `questions`, `analyses`, `projectLogs`, `projects/{uid}`, `submissions`, `submissionFiles`, `dailyCounts/{uid}_{한국시간 날짜번호}`). 모든 기록에 uid·name·email·step 기록. 하루 횟수(`DAILY_LIMITS`)는 기록과 같은 트랜잭션에서 카운터를 올림
 - `firestore.rules` — Firestore 보안 규칙(최소 권한, 필드·길이 검사, 하루 횟수 제한). 콘솔에 붙여넣어 게시. 관리자 UID를 `VITE_ADMIN_UIDS`와 맞춤. **저장 필드·글자 수·횟수를 바꾸면 규칙도 함께 수정**
 - `storage.rules` — Storage 미사용이므로 모든 접근 거부

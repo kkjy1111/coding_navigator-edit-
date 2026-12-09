@@ -50,7 +50,35 @@
                 </svg>
                 <span id="google-login-label">Google 계정으로 로그인</span>
               </button>
-              <p class="start-card__note">Google 계정으로 로그인하면 학생 학습 공간과 교사 대시보드 버튼이 나타나요.</p>
+              <p class="start-card__note">로그인하면 학생 학습 공간과 교사 대시보드 버튼이 나타나요.</p>
+
+              <!-- Email + password (src/index.js): students sign up themselves -->
+              <div class="divider"><span>또는 이메일로</span></div>
+              <div class="auth-tabs" role="group" aria-label="이메일 로그인 방법">
+                <button class="auth-tab" type="button" data-mode="login" aria-pressed="true">로그인</button>
+                <button class="auth-tab" type="button" data-mode="signup" aria-pressed="false">회원가입</button>
+              </div>
+              <form id="email-form" class="email-form" novalidate>
+                <label class="email-form__field" data-only="signup" hidden>
+                  <span>이름</span>
+                  <input id="email-name" class="email-form__input" type="text" maxlength="30" autocomplete="name" placeholder="예) 홍길동" />
+                </label>
+                <label class="email-form__field">
+                  <span>이메일</span>
+                  <input id="email-address" class="email-form__input" type="email" maxlength="100" autocomplete="email" placeholder="예) student@senedu.kr" />
+                </label>
+                <label class="email-form__field">
+                  <span>비밀번호</span>
+                  <input id="email-password" class="email-form__input" type="password" maxlength="64" autocomplete="current-password" placeholder="6자 이상" />
+                </label>
+                <label class="email-form__field" data-only="signup" hidden>
+                  <span>비밀번호 확인</span>
+                  <input id="email-password2" class="email-form__input" type="password" maxlength="64" autocomplete="new-password" placeholder="비밀번호를 한 번 더" />
+                </label>
+                <button id="email-submit" class="button button--primary email-form__submit" type="submit">이메일로 로그인</button>
+                <button id="email-reset" class="link-button email-form__reset" type="button" data-only="login">비밀번호를 잊었어요</button>
+                <p class="start-card__note" data-only="signup" hidden>이름은 선생님이 기록을 확인할 때 보여요. 실제 이름을 써 주세요.</p>
+              </form>
               </div>
 
               <p id="login-checking" class="start-card__note">로그인 상태를 확인하고 있어요…</p>
