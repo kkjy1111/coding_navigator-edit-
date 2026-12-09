@@ -45,6 +45,9 @@ export function colabFileName(title, who) {
 // ---------- permission ----------
 
 let cached = null // { token, expiresAt }
+// After Google said the permission was not given, show the full consent screen again,
+// so that the student can tick the Google Drive item this time.
+let askAgain = false
 
 function popupMessage(error) {
   switch (error?.code) {
@@ -68,7 +71,10 @@ async function driveToken() {
 
   const provider = new GoogleAuthProvider()
   provider.addScope(DRIVE_SCOPE)
-  if (user.email) provider.setCustomParameters({ login_hint: user.email })
+  provider.setCustomParameters({
+    ...(user.email ? { login_hint: user.email } : {}),
+    ...(askAgain ? { prompt: 'consent' } : {}),
+  })
   let result
   try {
     // "re-authenticate" keeps the student signed in and only accepts the same Google account,
@@ -82,6 +88,34 @@ async function driveToken() {
   if (!token) throw new ColabError('구글 드라이브 권한을 받지 못했어요.')
   cached = { token, expiresAt: Date.now() + TOKEN_MINUTES * 60 * 1000 }
   return token
+}
+
+/** Tell apart the usual reasons Google refuses (the error JSON of Google APIs). */
+function driveErrorMessage(status, error) {
+  const message = String(error.message ?? '')
+  const reasons = [
+    ...(error.errors ?? []).map((e) => e.reason),
+    ...(error.details ?? []).map((d) => d.reason),
+    error.status,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const has = (...words) => words.some((word) => reasons.includes(word) || message.includes(word))
+
+  if (has('SERVICE_DISABLED', 'accessNotConfigured', 'has not been used', 'is disabled')) {
+    const project = message.match(/project (\d+)/)?.[1]
+    return (
+      'Google Drive API가 이 사이트의 Google 프로젝트에서 아직 켜져 있지 않아요.' +
+      (project ? ` (프로젝트 번호 ${project})` : '') +
+      ' 방금 켰다면 5분쯤 뒤 다시 눌러 보고, 계속되면 선생님께 알려 주세요.'
+    )
+  }
+  if (has('ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'insufficientPermissions', 'insufficient authentication scopes', 'Insufficient Permission')) {
+    askAgain = true
+    return "구글 권한 창에서 '구글 드라이브' 항목을 허용하지 않았어요. 다시 누르면 권한 창이 다시 떠요. 드라이브 항목에 체크한 뒤 '계속'을 눌러 주세요."
+  }
+  if (status === 401) return '구글 로그인 정보가 만료됐어요. 다시 눌러 주세요.'
+  return `구글 드라이브에 파일을 만들지 못했어요. (오류 ${status}${message ? ` · ${message}` : ''})`
 }
 
 // ---------- create ----------
@@ -121,15 +155,12 @@ export async function createColabNotebook(name) {
 
   if (!response.ok) {
     cached = null // ask for permission again next time
-    const detail = (await response.json().catch(() => null))?.error?.message ?? ''
-    console.error('Google Drive API', response.status, detail)
-    throw new ColabError(
-      response.status === 403
-        ? '구글 드라이브에 파일을 만들 권한이 없어요. 권한 창에서 드라이브 사용을 허용했는지 확인해 주세요.'
-        : `구글 드라이브에 파일을 만들지 못했어요. (오류 ${response.status})`,
-    )
+    const error = (await response.json().catch(() => null))?.error ?? {}
+    console.error('Google Drive API', response.status, error)
+    throw new ColabError(driveErrorMessage(response.status, error))
   }
 
+  askAgain = false
   const file = await response.json()
   return { id: file.id, name: file.name, url: `https://colab.research.google.com/drive/${file.id}` }
 }

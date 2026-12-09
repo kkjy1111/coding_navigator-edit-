@@ -93,58 +93,29 @@ const SHORT = below('height', 120)
 const YOUNG = below('age', 8)
 const RIDE_HEAD = lines(read('height', ['int', 'float']), read('age'))
 
-const LEAP_HEAD = read('year')
-const LEAP_ANSWERS = [
-  // one condition
+// 4-5: 수행평가 재제출 — score first, then 결석 여부 ('예' / '아니요')
+const RETRY_HEAD = lines(read('score', ['int', 'float']), 'absent = input()')
+const LOW_SCORE = below('score', 60)
+const ABSENT = alt('absent == "예"', '"예" == absent')
+const RETRY_ANSWERS = [
+  // one condition with or
+  lines(RETRY_HEAD, ifElse(alt(`${LOW_SCORE} or ${ABSENT}`, `${ABSENT} or ${LOW_SCORE}`), '재제출 가능', '재제출 대상 아님')),
+  // the opposite: both conditions are not met
   lines(
-    LEAP_HEAD,
+    RETRY_HEAD,
     ifElse(
-      alt(
-        '(year % 4 == 0 and year % 100 != 0) or year % 400 == 0',
-        'year % 4 == 0 and year % 100 != 0 or year % 400 == 0',
-        'year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)',
-        'year % 400 == 0 or year % 4 == 0 and year % 100 != 0',
-        'year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)',
-      ),
-      '윤년',
-      '평년',
+      alt(`${atLeast('score', 60)} and ${alt('absent == "아니요"', 'absent != "예"')}`, `${alt('absent == "아니요"', 'absent != "예"')} and ${atLeast('score', 60)}`),
+      '재제출 대상 아님',
+      '재제출 가능',
     ),
   ),
-  // from the most special case
+  // one condition at a time
   lines(
-    LEAP_HEAD,
-    'if year % 400 == 0:',
-    '    print("윤년")',
-    'elif year % 100 == 0:',
-    '    print("평년")',
-    'elif year % 4 == 0:',
-    '    print("윤년")',
+    RETRY_HEAD,
+    alt(lines(`if ${LOW_SCORE}:`, '    print("재제출 가능")', `elif ${ABSENT}:`), lines(`if ${ABSENT}:`, '    print("재제출 가능")', `elif ${LOW_SCORE}:`)),
+    '    print("재제출 가능")',
     'else:',
-    '    print("평년")',
-  ),
-  // if inside if
-  lines(
-    LEAP_HEAD,
-    'if year % 4 == 0:',
-    '    if year % 100 == 0:',
-    '        if year % 400 == 0:',
-    '            print("윤년")',
-    '        else:',
-    '            print("평년")',
-    '    else:',
-    '        print("윤년")',
-    'else:',
-    '    print("평년")',
-  ),
-  lines(
-    LEAP_HEAD,
-    'if year % 4 == 0:',
-    `    if ${alt('year % 100 != 0 or year % 400 == 0', 'year % 400 == 0 or year % 100 != 0')}:`,
-    '        print("윤년")',
-    '    else:',
-    '        print("평년")',
-    'else:',
-    '    print("평년")',
+    '    print("재제출 대상 아님")',
   ),
 ]
 
@@ -238,11 +209,16 @@ export const CONCEPTS = [
       },
       {
         level: 'medium',
-        title: '날짜 모양으로 출력하기',
-        task: '`print()`를 **한 번만** 사용해요. 숫자 `2026`, `12`, `25`를 쉼표로 나열하고, 숫자 사이에 `-`가 들어가도록 출력해 보세요.',
-        output: '2026-12-25',
-        hint: '쉼표로 나열한 값 사이에는 원래 빈칸이 들어가요. `print()`의 `sep` 옵션을 쓰면 이 빈칸을 다른 문자로 바꿀 수 있어요.',
-        answers: [`print(${alt('2026, 12, 25', '"2026", "12", "25"')}, sep="-")`],
+        title: '계산 결과 함께 출력하기',
+        task: '`print()`를 두 번 사용해 아래처럼 출력해 보세요. 계산 결과인 `7`과 `12`는 직접 쓰지 말고, **파이썬이 계산하도록** 계산식을 넣어야 해요.',
+        output: lines('3 + 4 = 7', '3 * 4 = 12'),
+        hint: '따옴표 안에 쓴 것은 글자 그대로 출력되고, 따옴표 밖에 쓴 계산식은 계산한 결과가 출력돼요. `print()` 안에서 글자와 계산식을 쉼표로 나열해 보세요.',
+        answers: [
+          lines(
+            `print(${alt('"3 + 4 =", 3 + 4', 'f"3 + 4 = {3 + 4}"', '"3 + 4 = " + str(3 + 4)')})`,
+            `print(${alt('"3 * 4 =", 3 * 4', 'f"3 * 4 = {3 * 4}"', '"3 * 4 = " + str(3 * 4)')})`,
+          ),
+        ],
       },
       {
         level: 'medium',
@@ -255,16 +231,13 @@ export const CONCEPTS = [
       },
       {
         level: 'hard',
-        title: 'print() 세 번으로 한 줄 만들기',
-        task: '`print()`를 **세 번** 사용해 `가위`, `바위`, `보!`를 하나씩 출력하되, 결과가 아래처럼 **한 줄**로 이어지게 만들어 보세요.',
-        output: '가위, 바위, 보!',
-        hint: '`print()`가 출력한 뒤 줄을 바꾸는 것은 `end` 옵션의 기본값 때문이에요. 이 값을 다른 문자열로 바꾸면 어떻게 될까요?',
+        title: 'print() 한 번으로 시간표 출력하기',
+        task: '`print()`를 **한 번만** 사용해 아래처럼 시간표를 **세 줄**로 출력해 보세요.',
+        output: lines('1교시 국어', '2교시 수학', '3교시 영어'),
+        hint: '문자열 안에서 줄을 바꾸고 싶을 때 쓰는 특별한 기호가 있어요. 백슬래시(\\)로 시작하는 기호를 찾아보세요.',
         answers: [
-          lines(
-            `print(${alt('"가위", end=", "', '"가위,", end=" "', '"가위, ", end=""')})`,
-            `print(${alt('"바위", end=", "', '"바위,", end=" "', '"바위, ", end=""')})`,
-            'print("보!")',
-          ),
+          'print("1교시 국어\\n2교시 수학\\n3교시 영어")',
+          'print("1교시 국어", "2교시 수학", "3교시 영어", sep="\\n")',
         ],
       },
     ],
@@ -288,7 +261,7 @@ export const CONCEPTS = [
       {
         level: 'easy',
         title: '자료형 확인하기',
-        task: '변수 4개에 `10`, `3.14`, `"파이썬"`, `True`를 각각 저장하고, 각 변수의 자료형을 차례로 출력해 보세요.',
+        task: '변수 `number`에 `10`, `pi`에 `3.14`, `subject`에 `"파이썬"`, `is_student`에 `True`를 저장하고, 네 변수의 자료형을 차례로 출력해 보세요.',
         output: lines("<class 'int'>", "<class 'float'>", "<class 'str'>", "<class 'bool'>"),
         hint: '`type()` 안에 변수를 넣으면 자료형을 알려 줘요. 그 결과를 화면에 보이게 하려면 무엇이 더 필요할까요?',
         answers: [
@@ -314,9 +287,9 @@ export const CONCEPTS = [
       {
         level: 'medium',
         title: '직사각형의 넓이와 둘레',
-        task: '`width = 8`, `height = 5`일 때 넓이와 둘레를 계산해 각각 새 변수에 저장하고 출력해 보세요.',
+        task: '`width = 8`, `height = 5`일 때 넓이는 변수 `area`에, 둘레는 변수 `perimeter`에 계산해 저장하고 아래처럼 출력해 보세요.',
         output: lines('넓이: 40', '둘레: 26'),
-        hint: '둘레는 가로와 세로를 더한 값의 2배예요. 계산 결과를 `area`, `perimeter` 같은 변수에 담아 보세요.',
+        hint: '넓이는 가로와 세로를 곱한 값이고, 둘레는 가로와 세로를 더한 값의 2배예요. 숫자 대신 `width`, `height` 변수로 계산해 보세요.',
         answers: [
           lines(
             'width = 8',
@@ -356,8 +329,8 @@ export const CONCEPTS = [
         level: 'easy',
         title: '이름 입력받아 인사하기',
         task: '이름을 입력받아 아래처럼 인사말을 출력해 보세요.',
-        input: '지민',
-        output: '안녕하세요, 지민님!',
+        input: '코딩',
+        output: '안녕하세요, 코딩님!',
         hint: '`input()`으로 받은 값은 변수에 저장해야 다시 쓸 수 있어요. 쉼표로 나열하면 사이에 빈칸이 생기니, 문자열을 `+`로 이어 붙이는 방법을 생각해 보세요.',
         answers: [
           lines(
@@ -451,7 +424,7 @@ export const CONCEPTS = [
       {
         level: 'medium',
         title: '점수로 등급 매기기',
-        task: '점수를 입력받아 90점 이상은 `A`, 80점 이상은 `B`, 70점 이상은 `C`, 그 밖에는 `D`를 출력해 보세요.',
+        task: '점수를 입력받아 90점 이상은 `A`, 80점 이상은 `B`, 70점 이상은 `C`, 그 밖에는 `F`를 출력해 보세요.',
         input: '85',
         output: 'B',
         hint: '조건이 여러 개일 때는 `if` – `elif` – `else`를 써요. 위에서부터 차례로 검사하므로 조건의 순서가 중요해요.',
@@ -465,12 +438,12 @@ export const CONCEPTS = [
             `elif ${atLeast('score', 70)}:`,
             '    print("C")',
             'else:',
-            '    print("D")',
+            '    print("F")',
           ),
           lines(
             read('score', ['int', 'float']),
             `if ${below('score', 70)}:`,
-            '    print("D")',
+            '    print("F")',
             `elif ${below('score', 80)}:`,
             '    print("C")',
             `elif ${below('score', 90)}:`,
@@ -503,12 +476,12 @@ export const CONCEPTS = [
       },
       {
         level: 'hard',
-        title: '윤년 판별하기',
-        task: '연도를 입력받아 `윤년` 또는 `평년`을 출력해 보세요. 4의 배수이면서 100의 배수가 아니면 윤년이고, 400의 배수는 항상 윤년이에요.\n`1900`은 평년, `2000`은 윤년으로 나오는지도 확인해 보세요.',
-        input: '2024',
-        output: '윤년',
-        hint: '"~의 배수"인지는 나머지 연산 `%`로 확인해요. 세 조건을 `and`, `or`로 묶거나 `if` 안에 `if`를 넣어 풀 수 있어요.',
-        answers: LEAP_ANSWERS,
+        title: '수행평가 재제출 대상 확인하기',
+        task: '수행평가 점수와 결석 여부(`예` 또는 `아니요`)를 차례로 입력받아요. 점수가 60점 미만**이거나** 결석했으면 `재제출 가능`, 둘 다 아니면 `재제출 대상 아님`을 출력해 보세요.\n`75`와 `아니요`를 입력하면 `재제출 대상 아님`이 나오는지도 확인해 보세요.',
+        input: lines('85', '예'),
+        output: '재제출 가능',
+        hint: '두 조건 중 **하나만** 맞아도 될 때는 `or`로 조건을 이어요. 점수는 숫자로 바꿔야 비교할 수 있지만, `예`/`아니요`는 글자 그대로 `==`로 비교해요.',
+        answers: RETRY_ANSWERS,
       },
     ],
   },

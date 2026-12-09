@@ -217,7 +217,7 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
     }
     const all = finished.length === CONCEPTS.length
     els.pet.dataset.complete = String(all)
-    els.petCount.textContent = all ? '🎉 햄스터 친구 완성!' : `햄스터 선물 ${finished.length} / ${CONCEPTS.length}`
+    els.petCount.textContent = all ? '🎉 햄스터 친구 완성!' : `햄스터 만들기 ${finished.length} / ${CONCEPTS.length}`
 
     const concept = CONCEPTS[conceptIndex]
     const gift = PET_GIFTS[concept.id]
