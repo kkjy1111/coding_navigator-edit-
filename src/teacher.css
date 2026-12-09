@@ -550,6 +550,143 @@
   gap: 8px;
 }
 
+/* ---------- 문제 정답 screen (header button) ---------- */
+
+.answer-view__back {
+  margin-bottom: 14px;
+}
+
+.answer-view__rule {
+  font-size: 13.5px;
+}
+
+.answer-view__rule code {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.solutions--teacher {
+  padding-bottom: 2px;
+}
+
+.solutions__heading {
+  padding: 9px 12px 0;
+  color: #047857;
+  font-weight: 800;
+}
+
+/* title + copy button above each answer code */
+.solutions__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 4px 11px;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: #047857;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.copy-button:hover {
+  border-color: #10b981;
+  background: var(--accent-soft);
+}
+
+.copy-button:focus-visible {
+  outline: 3px solid rgba(16, 185, 129, 0.4);
+  outline-offset: 2px;
+}
+
+.copy-button[data-copied='true'] {
+  border-color: #10b981;
+  background: #10b981;
+  color: #ffffff;
+}
+
+.copy-button__icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.accepted__body {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.accepted__body .accepted__code {
+  justify-self: stretch;
+}
+
+/* every accepted answer, folded */
+.accepted {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.accepted summary {
+  padding: 9px 12px;
+  color: var(--text-2);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accepted__note {
+  padding: 0 12px 6px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.accepted__item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  padding: 0 12px 10px 4px;
+}
+
+.accepted__num {
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.accepted__code {
+  white-space: pre-wrap;
+}
+
+/* [ a | b ]: the parts a student may write either way */
+.choice {
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.choice__mark {
+  color: #facc15;
+  font-weight: 800;
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 960px) {

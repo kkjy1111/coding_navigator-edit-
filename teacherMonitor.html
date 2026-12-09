@@ -21,6 +21,7 @@
             <small id="user-email"></small>
           </span>
           <a class="nav-button" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" /></svg><span>메인 화면</span></a>
+          <button id="answers-button" class="nav-button nav-button--primary" type="button" aria-pressed="false" aria-controls="answer-view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM9 4h2v5l-1-.75L9 9V4zm9 16H6V4h1v9l3-2.25L13 13V4h5v16z" /></svg><span>문제 정답</span></button>
           <button id="logout-button" class="nav-button nav-button--quiet" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 7-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4V5z" /></svg><span>로그아웃</span></button>
         </div>
       </div>
@@ -172,6 +173,27 @@
         </section>
       </main>
     </div>
+
+    <!-- 문제 정답: the 01 문제풀기 problems with hints and answers, opened by #answers-button (src/teacher-answers.js) -->
+    <main id="answer-view" class="container app-main answer-view" hidden>
+      <section class="panel">
+        <button id="answer-back" class="button button--small button--outline answer-view__back" type="button">← 학습 현황으로 돌아가기</button>
+        <div class="panel__head">
+          <h2>문제풀기 정답 보기</h2>
+          <p>학생 화면 '01 문제풀기'와 같은 문제예요. 코드 입력 칸 대신 힌트, 학생이 정답을 맞힌 뒤 보는 모범 답안(여러 방법이 있으면 모두), 채점할 때 정답으로 인정하는 코드를 보여 줘요.</p>
+          <p class="answer-view__rule">채점은 코드를 실행하지 않고 정답 코드와 비교해요. 띄어쓰기, 작은따옴표·큰따옴표, 주석, 변수 이름, <code>input()</code> 안의 안내 문구, <code>x += 1</code>과 <code>x = x + 1</code>의 차이는 같은 코드로 봐요.</p>
+        </div>
+        <div id="av-concepts" class="concept-tabs" role="group" aria-label="개념 선택"></div>
+        <div class="practice-head">
+          <div class="practice-head__text">
+            <h3 id="av-title"></h3>
+            <div id="av-summary" class="markdown practice-head__summary"></div>
+          </div>
+          <div id="av-levels" class="level-filter" role="group" aria-label="난이도 선택"></div>
+        </div>
+        <ol id="av-list" class="problem-list"></ol>
+      </section>
+    </main>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 

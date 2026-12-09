@@ -8,6 +8,7 @@
 // - variable names are free (they are numbered in the order they first appear)
 // - the message inside input("...") is free
 // - `x += 1` equals `x = x + 1`, and `if (a > b):` equals `if a > b:`
+// - '''text''' and """text""" (on one or more lines) equal "text" with \n for each line break
 // - an accepted answer may contain choices: <<a||b>> means "a or b" (choices can be nested)
 //
 // A correct program written in a way that is not listed is NOT recognized,
@@ -111,6 +112,14 @@ function simplify(tokens) {
   return line
 }
 
+/** '''text''' or """text""" (may span lines) -> one ordinary string on one line, with \n for each line break. */
+function joinTripleQuotes(code) {
+  return code.replace(/([fFrRbBuU]{0,2})('''|""")([\s\S]*?)\2/g, (_, prefix, quotes, body) => {
+    const text = body.replace(/\\?"/g, '\\"').replace(/\n/g, '\\n')
+    return `${prefix}"${text}"`
+  })
+}
+
 /** The common form of a piece of Python code: one "indent level:tokens" row per statement. */
 export function normalizeCode(code) {
   const names = new Map()
@@ -119,7 +128,7 @@ export function normalizeCode(code) {
   let open = 0 // brackets still open: the statement continues on the next line
   let row = null
 
-  for (const text of code.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
+  for (const text of joinTripleQuotes(code.replace(/\r\n?/g, '\n')).replace(/\t/g, '    ').split('\n')) {
     const tokens = tokenize(text, names)
     if (!tokens.length) continue // blank line or comment
     if (open === 0) {

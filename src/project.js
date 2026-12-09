@@ -317,7 +317,7 @@ export async function setupProject() {
     })
   }
 
-  // "Colab에서 코드 만들기" card: the file name uses the 프로젝트 이름 typed above.
+  // "Colab에서 코드 작성하기" card: the file name uses the 프로젝트 이름 typed above.
   setupColabStep({ titleInput: els.inputs.title })
 
   onAiReadyChange((ready) => {

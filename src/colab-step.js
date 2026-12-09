@@ -1,64 +1,72 @@
-// 02 프로젝트 가이드: "Colab에서 코드 만들기" card (above 길라잡이의 안내 · 자기점검표).
-// Makes a new Colab notebook named "[프로젝트 이름]_학번이름" in the student's Google Drive (src/colab.js).
-// The project name is the one written in the plan on the left; only 학번·이름 is typed here.
-// 학번·이름 and the file made last are kept in this browser (localStorage), per student.
+// "Colab에서 코드 작성하기" drawer, opened from the Colab tab on the left edge (src/helper.js).
+// Two numbered parts, each making a new Colab notebook in the student's Google Drive (src/colab.js):
+//   1. for 01 문제풀기:  "[문제풀기]_학번이름.ipynb" — 학번·이름 is typed here
+//   2. for the project: "[프로젝트 제목]_학번이름.ipynb" — uses the 학번·이름 of part 1;
+//      프로젝트 제목 starts as the project name of the plan (02 프로젝트 가이드) and follows it
+//      until the student types a title here.
+// 학번·이름, the title and the file made last in each part are kept in this browser (localStorage), per student.
 import { COLAB_NEW_URL, ColabError, colabFileName, createColabNotebook } from './colab.js'
 import { getCurrentStudent } from './store.js'
 import { showToast } from './toast.js'
 
-/**
- * @param {object} options
- * @param {HTMLInputElement} options.titleInput the plan's 프로젝트 이름 input (already filled in)
- */
-export function setupColabStep({ titleInput }) {
-  const els = {
-    who: document.querySelector('#cb-who'),
-    name: document.querySelector('#cb-name'),
-    copy: document.querySelector('#cb-copy'),
-    create: document.querySelector('#cb-create'),
-    note: document.querySelector('#cb-note'),
-    made: document.querySelector('#cb-made'),
-    madeName: document.querySelector('#cb-made-name'),
-    open: document.querySelector('#cb-open'),
-    fallback: document.querySelector('#cb-fallback'),
-    blank: document.querySelector('#cb-blank'),
-  }
-  const { uid } = getCurrentStudent()
-  const whoKey = `codeguide:student-id:${uid}`
-  const fileKey = `codeguide:colab-file:${uid}`
+const PRACTICE_TITLE = '문제풀기'
 
-  let file = null // { name, url } — the Colab file made last
+function save(key, value) {
+  try {
+    localStorage.setItem(key, value)
+  } catch (error) {
+    console.warn('Could not save', key, error)
+  }
+}
+
+function load(key) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * One "file name + 이름 복사 + 새 Colab 파일 만들기" part.
+ * @param {object} options
+ * @param {string} options.prefix id prefix of the part's elements (cb1, cb2)
+ * @param {() => string} options.fileName "[제목]_학번이름", or '' while something is missing
+ * @param {string} options.placeholder shown instead of the file name while it is missing
+ * @param {string} options.fileKey localStorage key of the Colab file made last
+ * @returns {{ update: () => void }}
+ */
+function setupPart({ prefix, fileName, placeholder, fileKey }) {
+  const $ = (name) => document.querySelector(`#${prefix}-${name}`)
+  const els = {
+    name: $('name'),
+    copy: $('copy'),
+    create: $('create'),
+    note: $('note'),
+    made: $('made'),
+    madeName: $('made-name'),
+    open: $('open'),
+    fallback: $('fallback'),
+    blank: $('blank'),
+  }
+  let file = null // { name, url }
   let busy = false
   let problem = '' // why the last try failed
   try {
-    els.who.value = localStorage.getItem(whoKey) ?? ''
-    file = JSON.parse(localStorage.getItem(fileKey) ?? 'null')
+    file = JSON.parse(load(fileKey) ?? 'null')
   } catch {
     file = null
   }
   els.blank.href = COLAB_NEW_URL
 
-  /** "[프로젝트 이름]_학번이름", or '' while the project name or 학번·이름 is missing. */
-  function fileName() {
-    const title = titleInput.value.trim()
-    const who = els.who.value.trim()
-    return title && who ? colabFileName(title, who) : ''
-  }
-
   function update() {
     const name = fileName()
-    els.name.textContent = name ? `${name}.ipynb` : '[프로젝트 이름]_학번이름.ipynb'
+    els.name.textContent = name ? `${name}.ipynb` : placeholder
     els.name.classList.toggle('is-empty', !name)
     els.copy.disabled = !name
     els.create.disabled = busy || !name
     els.create.textContent = busy ? '파일 만드는 중…' : '이 이름으로 새 Colab 파일 만들기'
-    els.note.textContent =
-      problem ||
-      (!titleInput.value.trim()
-        ? '왼쪽 계획서에 프로젝트 이름을 먼저 써 주세요.'
-        : !els.who.value.trim()
-          ? '학번과 이름을 쓰면 파일 이름이 정해져요.'
-          : '')
+    els.note.textContent = problem
     els.note.classList.toggle('form-note--error', Boolean(problem))
     els.fallback.hidden = !problem
     els.made.hidden = !file
@@ -68,19 +76,9 @@ export function setupColabStep({ titleInput }) {
     }
   }
 
-  titleInput.addEventListener('input', update)
-  els.who.addEventListener('input', () => {
-    try {
-      localStorage.setItem(whoKey, els.who.value)
-    } catch (error) {
-      console.warn('Could not save 학번·이름:', error)
-    }
-    update()
-  })
-
   els.copy.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(fileName())
+      await navigator.clipboard.writeText(`${fileName()}.ipynb`)
       showToast('파일 이름을 복사했어요.')
     } catch {
       showToast('복사하지 못했어요. 파일 이름을 직접 선택해서 복사해 주세요.', 5000)
@@ -97,11 +95,7 @@ export function setupColabStep({ titleInput }) {
     try {
       const created = await createColabNotebook(name)
       file = { name: created.name, url: created.url }
-      try {
-        localStorage.setItem(fileKey, JSON.stringify(file))
-      } catch (error) {
-        console.warn('Could not remember the Colab file:', error)
-      }
+      save(fileKey, JSON.stringify(file))
       // Browsers often block a new tab that opens this late after the click; the link below always works.
       const tab = window.open(created.url, '_blank')
       if (tab) tab.opener = null
@@ -116,4 +110,56 @@ export function setupColabStep({ titleInput }) {
   })
 
   update()
+  return { update }
+}
+
+/**
+ * @param {object} options
+ * @param {HTMLInputElement} options.titleInput the plan's 프로젝트 이름 input (already filled in), the default title
+ */
+export function setupColabStep({ titleInput }) {
+  const who = document.querySelector('#cb-who')
+  const title = document.querySelector('#cb-title')
+  const { uid } = getCurrentStudent()
+  const whoKey = `codeguide:student-id:${uid}`
+  const titleKey = `codeguide:colab-title:${uid}`
+
+  who.value = load(whoKey) ?? ''
+  const savedTitle = load(titleKey)
+  let titleEdited = savedTitle !== null // typed here: stop following the plan's project name
+  title.value = savedTitle ?? titleInput.value.trim()
+
+  const named = (heading) => {
+    const id = who.value.trim()
+    return heading && id ? colabFileName(heading, id) : ''
+  }
+
+  const practice = setupPart({
+    prefix: 'cb1',
+    fileName: () => named(PRACTICE_TITLE),
+    placeholder: `[${PRACTICE_TITLE}]_학번이름.ipynb`,
+    fileKey: `codeguide:colab-practice-file:${uid}`,
+  })
+  const project = setupPart({
+    prefix: 'cb2',
+    fileName: () => named(title.value.trim()),
+    placeholder: '[프로젝트 제목]_학번이름.ipynb',
+    fileKey: `codeguide:colab-file:${uid}`,
+  })
+
+  who.addEventListener('input', () => {
+    save(whoKey, who.value)
+    practice.update()
+    project.update()
+  })
+  title.addEventListener('input', () => {
+    titleEdited = true
+    save(titleKey, title.value)
+    project.update()
+  })
+  titleInput.addEventListener('input', () => {
+    if (titleEdited) return
+    title.value = titleInput.value.trim()
+    project.update()
+  })
 }

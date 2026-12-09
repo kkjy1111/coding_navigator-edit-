@@ -40,6 +40,14 @@ export function errorBlock(error) {
   )
 }
 
+/** A block of code with line numbers on the left, like the code input boxes. */
+export function numberedCode(code) {
+  const lines = code.replace(/\s+$/, '').split('\n')
+  const gutter = el('pre', 'numbered-code__lines', lines.map((_, i) => i + 1).join('\n'))
+  gutter.setAttribute('aria-hidden', 'true')
+  return el('div', 'numbered-code', '', gutter, el('pre', 'numbered-code__code', lines.join('\n')))
+}
+
 export function formatDateTime(iso) {
   return new Date(iso).toLocaleString('ko-KR', {
     month: 'long',

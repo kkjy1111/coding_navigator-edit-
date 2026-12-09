@@ -7,7 +7,8 @@ import { CONCEPTS, LEVELS } from './problems.js'
 import { isCorrectAnswer } from './grader.js'
 import { setupCodeEditor } from './code-editor.js'
 import { renderMarkdown } from './markdown.js'
-import { el } from './dom.js'
+import { el, numberedCode } from './dom.js'
+import { fireworks } from './fireworks.js'
 
 const MAX_CODE = 2000
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((level) => [level.id, level.label]))
@@ -15,12 +16,13 @@ const TOTAL = CONCEPTS.reduce((sum, concept) => sum + concept.problems.length, 0
 // Reward: finishing every problem of a concept gives the hamster (#pr-pet) the gift of that concept.
 // todo / done complete the sentences "'출력' 문제를 모두 풀면 ….", "'출력' 완료! …."
 const PET_GIFTS = {
-  output: { todo: "햄스터가 '찍찍!' 말을 해요", done: "햄스터가 '찍찍!' 말을 하게 됐어요" },
-  variables: { todo: '볼주머니가 통통해져요', done: '볼주머니가 통통해졌어요' },
-  input: { todo: '귀가 쫑긋 생겨요', done: '귀가 쫑긋 생겼어요' },
-  selection: { todo: '두 팔을 활짝 벌려요', done: '두 팔을 활짝 벌렸어요' },
-  loop: { todo: '쳇바퀴가 생겨요', done: '쳇바퀴가 생겼어요' },
-  list: { todo: '해바라기씨를 줄줄이 모아요', done: '해바라기씨를 줄줄이 모았어요' },
+  // done ends with its own punctuation; it is used as it is in the caption and the notice
+  output: { todo: "햄스터가 '안녕!♥' 말을 해요", done: "햄스터가 '안녕!♥' 말을 하게 됐어요." },
+  variables: { todo: '햄스터의 볼주머니가 통통해져요', done: '햄스터의 볼주머니가 통통해졌어요!' },
+  input: { todo: '햄스터의 귀가 쫑긋 생겨요', done: '햄스터의 귀가 쫑긋 생겼어요!' },
+  selection: { todo: '햄스터가 두 팔을 활짝 벌려요', done: '햄스터가 두 팔을 활짝 벌렸어요!' },
+  loop: { todo: '쳇바퀴가 생겨요', done: '쳇바퀴가 생겼어요.' },
+  list: { todo: '햄스터가 해바라기씨를 줄줄이 모아요', done: '해바라기씨를 줄줄이 모았어요.' },
 }
 const problemId = (concept, index) => `${concept.id}-${index + 1}`
 
@@ -107,6 +109,53 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
     return el('details', 'problem-hint', '', el('summary', '', '힌트 보기'), markdown('problem-hint__body', problem.hint))
   }
 
+  /** Model answers, shown once the problem is solved. Several = really different ways to solve it. */
+  function solutionsBox(problem) {
+    const list = problem.solutions ?? []
+    if (!list.length) return null
+    const several = list.length > 1
+    return el(
+      'details',
+      'solutions',
+      '',
+      el('summary', '', several ? `💡 다른 방법으로도 풀 수 있어요 (${list.length}가지)` : '📘 모범 답안 보기'),
+      several ? el('p', 'solutions__note', '내가 쓴 코드와 비교해 보세요. 결과는 같아도 푸는 방법이 달라요.') : null,
+      ...list.map((solution, i) =>
+        el('div', 'solutions__item', '', el('strong', 'solutions__title', several ? `방법 ${i + 1}. ${solution.title}` : solution.title), numberedCode(solution.code)),
+      ),
+    )
+  }
+
+  /** A notice (no sound): which concept is done and what the hamster got for it. */
+  function celebrate(concept, everything) {
+    document.querySelector('.celebrate')?.remove()
+    const gift = PET_GIFTS[concept.id]
+    const close = el('button', 'button button--primary button--small celebrate__close', '좋아요!')
+    close.type = 'button'
+    const notice = el(
+      'div',
+      'celebrate',
+      '',
+      el('span', 'celebrate__icon', everything ? '🏆' : '🎉'),
+      el(
+        'div',
+        'celebrate__text',
+        '',
+        el('strong', 'celebrate__title', everything ? '모든 단계를 완료했어요!' : `'${concept.title}' 단계 완료!`),
+        el('p', '', everything ? `햄스터 만들기: ${gift.done}\n이제 햄스터 친구가 완성됐어요!` : `햄스터 만들기: ${gift.done}`),
+      ),
+      close,
+    )
+    notice.setAttribute('role', 'status')
+    document.body.append(notice)
+    const remove = () => {
+      notice.dataset.leaving = 'true'
+      setTimeout(() => notice.remove(), 250)
+    }
+    close.addEventListener('click', remove)
+    setTimeout(() => notice.isConnected && remove(), everything ? 9000 : 6000)
+  }
+
   // ---------- problem card ----------
 
   function problemCard(concept, problem, index) {
@@ -138,6 +187,8 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
     const result = el('div', 'answer__result')
     result.setAttribute('aria-live', 'polite')
     let hint = hintBox(problem, Boolean(state.tried || state.solved))
+    const solutions = el('div', 'answer__solutions')
+    if (state.solved) solutions.replaceChildren(...[solutionsBox(problem)].filter(Boolean))
 
     const card = el(
       'li',
@@ -161,7 +212,7 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
         example('출력 예시', problem.output),
       ),
       hint,
-      el('div', 'answer', '', label, el('div', 'code-editor', '', gutter, code), el('div', 'answer__actions', '', check), result),
+      el('div', 'answer', '', label, el('div', 'code-editor', '', gutter, code), el('div', 'answer__actions', '', check), result, solutions),
     )
     card.dataset.solved = String(Boolean(state.solved))
 
@@ -184,21 +235,38 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
       }
       if (isCorrectAnswer(problem, code.value)) {
         result.replaceChildren(verdict('pass', '🎉 정답이에요!'))
+        if (!solutions.childElementCount) {
+          const box = solutionsBox(problem)
+          if (box) {
+            box.open = true // the first time: show them right away
+            solutions.replaceChildren(box)
+          }
+        }
         if (!saved[id]?.solved) {
           remember(id, { solved: true })
           shareProgress()
           card.dataset.solved = 'true'
           done.hidden = false
           renderPickers()
+          // This answer finished the concept: fireworks (more of them when every concept is done).
+          if (solvedCount(concept) === concept.problems.length) {
+            const everything = CONCEPTS.every((c) => solvedCount(c) === c.problems.length)
+            fireworks(everything ? { bursts: 12, grand: true } : { bursts: 7 })
+            celebrate(concept, everything)
+          }
         }
       } else {
+        // A known slip of this problem gets its own explanation.
+        const mistake = (problem.mistakes ?? []).find((m) => m.test(code.value))
         result.replaceChildren(
           verdict('fail', '아직 정답과 같지 않아요.'),
-          el(
-            'p',
-            'answer__note',
-            "출력 예시의 글자·기호·빈칸과 문제의 조건을 다시 확인해 보세요. 이제 '힌트 보기'도 열 수 있어요. 전혀 다른 방법으로 풀었다면 맞는 코드여도 정답으로 확인되지 않을 수 있으니, 그럴 때는 선생님께 보여 주세요.",
-          ),
+          mistake
+            ? markdown('answer__note answer__note--mistake', `🔎 ${mistake.message}`)
+            : el(
+                'p',
+                'answer__note',
+                "출력 예시의 글자·기호·빈칸과 문제의 조건을 다시 확인해 보세요. 이제 '힌트 보기'도 열 수 있어요. 전혀 다른 방법으로 풀었다면 맞는 코드여도 정답으로 확인되지 않을 수 있으니, 그럴 때는 선생님께 보여 주세요.",
+              ),
         )
       }
     })
@@ -215,6 +283,10 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
     for (const concept of CONCEPTS) {
       els.pet.querySelector(`[data-part="${concept.id}"]`).dataset.on = String(complete(concept))
     }
+    // one more heart in the background for every finished concept
+    els.pet.querySelectorAll('.pet__heart-bg').forEach((heart, i) => {
+      heart.dataset.on = String(i < finished.length)
+    })
     const all = finished.length === CONCEPTS.length
     els.pet.dataset.complete = String(all)
     els.petCount.textContent = all ? '🎉 햄스터 친구 완성!' : `햄스터 만들기 ${finished.length} / ${CONCEPTS.length}`
@@ -222,10 +294,10 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
     const concept = CONCEPTS[conceptIndex]
     const gift = PET_GIFTS[concept.id]
     els.petHint.textContent = all
-      ? '모든 개념의 문제를 다 풀었어요. 정말 대단해요!'
+      ? '모든 개념의 문제를 다 풀었어요.\n정말 대단해요!'
       : complete(concept)
-        ? `'${concept.title}' 완료! ${gift.done}.`
-        : `'${concept.title}' 문제를 모두 풀면 ${gift.todo}.`
+        ? `'${concept.title}' 완료!\n${gift.done}`
+        : `'${concept.title}' 문제를 모두 풀면\n${gift.todo}.`
   }
 
   /** Concept buttons (with solved counts), difficulty buttons, and the progress texts. */

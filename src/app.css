@@ -151,6 +151,25 @@ body[data-auth='pending'] .app-main {
   background: rgba(99, 102, 241, 0.35);
 }
 
+/* the main button of the teacher header: 문제 정답 (white while its screen is open) */
+.site-header--dark .nav-button--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -8px rgba(99, 102, 241, 0.9);
+}
+
+.site-header--dark .nav-button--primary:hover {
+  border-color: #818cf8;
+  background: var(--primary-hover);
+}
+
+.site-header--dark .nav-button--primary[aria-pressed='true'] {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: var(--text);
+}
+
 .site-header--dark .nav-button--quiet {
   border-color: #475569;
   background: transparent;

@@ -193,6 +193,7 @@ textarea.input {
   line-height: 1.6;
 }
 
+/* line numbers: same box as before, but the numbers are a bright colour */
 .code-editor__gutter {
   flex-shrink: 0;
   min-width: 46px;
@@ -201,7 +202,8 @@ textarea.input {
   overflow: hidden;
   border-right: 1px solid #1e293b;
   background: #0b1220;
-  color: #475569;
+  color: #fbbf24;
+  font-weight: 700;
   text-align: right;
   user-select: none;
 }
@@ -460,14 +462,31 @@ textarea.input {
 
 .page-app {
   --helper-width: min(1120px, calc(100vw - 46px));
+  --colab-width: min(500px, calc(100vw - 46px));
 }
 
-/* the tab on the left edge */
-.helper-tab {
+/* the tabs on the left edge; they move to the right edge of the open drawer */
+.side-tabs {
   position: fixed;
   top: 50%;
   left: 0;
   z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: translateY(-50%);
+  transition: left 0.2s ease;
+}
+
+.side-tabs[data-open='feedback'] {
+  left: var(--helper-width);
+}
+
+.side-tabs[data-open='colab'] {
+  left: var(--colab-width);
+}
+
+.side-tab {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -482,32 +501,38 @@ textarea.input {
   writing-mode: vertical-rl;
   box-shadow: var(--shadow);
   cursor: pointer;
-  transform: translateY(-50%);
-  transition: left 0.2s ease, background 0.15s;
+  transition: background 0.15s;
 }
 
-.helper-tab:hover {
+.side-tab:hover {
   background: var(--primary-hover);
 }
 
-.helper-tab:focus-visible {
+.side-tab--sky {
+  background: #0ea5e9;
+}
+
+.side-tab--sky:hover {
+  background: #0284c7;
+}
+
+.side-tab:focus-visible {
   outline: 3px solid rgba(79, 70, 229, 0.45);
   outline-offset: 2px;
 }
 
-.helper-tab svg {
+.side-tab svg {
   width: 18px;
   height: 18px;
   fill: currentColor;
 }
 
-/* open: the tab sits on the right edge of the drawer and closes it */
-.helper-tab[aria-expanded='true'] {
-  left: var(--helper-width);
+/* the tab of the open drawer closes it */
+.side-tab[aria-expanded='true'] {
   background: var(--text);
 }
 
-body[data-auth='pending'] .helper-tab {
+body[data-auth='pending'] .side-tabs {
   visibility: hidden;
 }
 
@@ -553,6 +578,217 @@ body[data-auth='pending'] .helper-tab {
   right: 24px;
 }
 
+/* the two numbered parts of the Colab drawer (1: 문제풀기 file, 2: project file) */
+.colab-step {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid var(--sky-200);
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+.colab-step__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.colab-step__num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sky-500);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* what the file is for: "문제풀기 단계" / "프로젝트 제작 단계" */
+.colab-step__label {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--sky-100);
+  color: var(--sky-700);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.colab-step__head--project .colab-step__num {
+  background: #8b5cf6;
+}
+
+.colab-step__head--project .colab-step__label {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.colab-step__desc {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* how to use the file, step by step */
+.colab-step__how {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 14px 10px 34px;
+  border-radius: 12px;
+  background: var(--sky-50);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.colab-step__how li::marker {
+  color: var(--sky-700);
+  font-weight: 800;
+}
+
+.colab-step__head--project ~ .colab-step__how {
+  background: #f5f3ff;
+}
+
+.colab-step__head--project ~ .colab-step__how li::marker {
+  color: #6d28d9;
+}
+
+/* small copies of the real buttons inside the how-to text (look, not buttons) */
+.mini-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.mini-button svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.mini-button--sky {
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+  box-shadow: 0 4px 10px -6px rgba(2, 132, 199, 0.7);
+}
+
+.mini-button--dark {
+  border-radius: 8px;
+  background: var(--text);
+}
+
+/* small copies of the step tabs (01 문제풀기 …) inside the how-to text */
+.mini-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 1px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.mini-tab__num {
+  font-family: var(--mono);
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+/* the 01 문제풀기 tab as it looks when chosen */
+.mini-tab--active {
+  border-color: var(--text);
+  background: var(--text);
+  color: #ffffff;
+}
+
+/* the Colab drawer: narrower, in the sky colours of the project guide */
+.helper-drawer--colab {
+  --sky-50: #f0f9ff;
+  --sky-100: #e0f2fe;
+  --sky-200: #bae6fd;
+  --sky-300: #7dd3fc;
+  --sky-400: #38bdf8;
+  --sky-500: #0ea5e9;
+  --sky-600: #0284c7;
+  --sky-700: #0369a1;
+
+  width: var(--colab-width);
+  padding: 0;
+  background: linear-gradient(180deg, #f3faff 0%, #eef7fd 100%);
+}
+
+.helper-drawer--colab .colab-card {
+  align-content: start;
+  min-height: 100%;
+  padding: 28px 24px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.helper-drawer--colab .colab-card__title {
+  padding-right: 84px; /* room for the close button */
+  font-size: 22px;
+}
+
+/* larger, black text in the Colab drawer */
+.helper-drawer--colab .colab-card__hint,
+.helper-drawer--colab .colab-fallback {
+  font-size: 16px;
+}
+
+.helper-drawer--colab .plan-field__label {
+  font-size: 16px;
+}
+
+.helper-drawer--colab .plan-input {
+  font-size: 16.5px;
+}
+
+.helper-drawer--colab .colab-name__text small {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.helper-drawer--colab .colab-name__text strong,
+.helper-drawer--colab .colab-name__text strong.is-empty {
+  color: var(--text);
+  font-size: 17px;
+}
+
+.helper-drawer--colab .colab-name__text strong.is-empty {
+  font-weight: 600;
+}
+
+.helper-drawer--colab .form-note {
+  font-size: 15px;
+}
+
+.helper-drawer--colab .colab-fallback__example figcaption,
+.helper-drawer--colab .file-info__text small {
+  color: var(--text);
+  font-size: 14.5px;
+}
+
 /* 학습 분석 screen: the step tabs and the open step make room for it */
 .app-main[data-view='analysis'] .tabs,
 .app-main[data-view='analysis'] .panel[role='tabpanel'] {
@@ -569,664 +805,12 @@ body[data-auth='pending'] .helper-tab {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .helper-tab {
+  .side-tabs {
     transition: none;
   }
 
   .helper-drawer {
     animation: none;
-  }
-}
-
-/* ==========================================================
-   Practice problems
-   ========================================================== */
-
-/* ---------- reward hamster (right of the heading) ---------- */
-
-/* The card is exactly as tall as the text on its left (heading … concept buttons):
-   it is placed over the reserved space on the right, so it can never make the row taller. */
-.practice-top {
-  position: relative;
-  padding-right: 236px;
-}
-
-.practice-top__main {
-  min-width: 0;
-}
-
-.pet {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 216px;
-  margin: 0;
-  padding: 8px 12px 10px;
-  text-align: center;
-  border: 1px solid #fed7aa;
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, #fffaf3 0%, #ffedd5 100%);
-}
-
-.pet[data-complete='true'] {
-  border-color: #fcd34d;
-  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
-}
-
-/* the picture takes the height the caption leaves, and is drawn as large as fits */
-.pet__art {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-}
-
-.pet__caption {
-  display: grid;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-2);
-}
-
-.pet__caption strong {
-  color: var(--text);
-  font-size: 14px;
-}
-
-/* always there */
-.pet__fur {
-  fill: #f8c471;
-  stroke: #b7791f;
-  stroke-width: 3;
-}
-
-.pet__belly {
-  fill: #fff7ed;
-}
-
-.pet__foot {
-  fill: #f6ad55;
-  stroke: #b7791f;
-  stroke-width: 2.5;
-}
-
-.pet__eyes circle {
-  fill: #1f2937;
-}
-
-.pet__eyes .pet__shine {
-  fill: #ffffff;
-}
-
-.pet__nose {
-  fill: #fb7185;
-}
-
-.pet__mouth,
-.pet__smile-eyes {
-  fill: none;
-  stroke: #7c2d12;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.pet__smile-eyes {
-  display: none;
-  stroke-width: 3.6;
-}
-
-.pet__crown {
-  display: none;
-  fill: #facc15;
-  stroke: #ca8a04;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-
-/* a gift that is not earned yet: a dashed outline */
-.pet__part * {
-  fill: none;
-  stroke: #c4b5a5;
-  stroke-width: 2;
-  stroke-dasharray: 5 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.pet__part .pet__only-on {
-  display: none;
-}
-
-/* earned gifts */
-.pet__part[data-on='true'] {
-  animation: pet-pop 0.45s ease-out;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.pet__part[data-on='true'] * {
-  stroke-dasharray: none;
-}
-
-.pet__part[data-on='true'] .pet__only-on {
-  display: inline;
-}
-
-/* 입력: ears */
-.pet__part[data-part='input'][data-on='true'] circle {
-  fill: #f8c471;
-  stroke: #b7791f;
-  stroke-width: 3;
-}
-
-.pet__part[data-part='input'][data-on='true'] .pet__ear-inner {
-  fill: #fda4af;
-  stroke: none;
-}
-
-/* 변수와 자료형: full cheeks */
-.pet__part[data-part='variables'][data-on='true'] ellipse {
-  fill: #fdba74;
-  stroke: #ea580c;
-  stroke-width: 2.5;
-}
-
-/* 선택 구조: two arms spread wide */
-.pet__part[data-part='selection'][data-on='true'] ellipse {
-  fill: #f8c471;
-  stroke: #b7791f;
-  stroke-width: 3;
-}
-
-.pet__part[data-part='selection'][data-on='true'] .pet__pad {
-  fill: #fda4af;
-  stroke: none;
-}
-
-.pet__part[data-on='true'] .pet__seed {
-  fill: #475569;
-  stroke: #1e293b;
-  stroke-width: 2;
-}
-
-/* 출력: speech bubble */
-.pet__part[data-part='output'][data-on='true'] path {
-  fill: #ffffff;
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-
-.pet__part[data-on='true'] .pet__bubble-text {
-  fill: #047857;
-  stroke: none;
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 800;
-}
-
-/* 리스트: [ seed, seed, seed ] */
-.pet__part[data-part='list'][data-on='true'] .pet__bracket {
-  stroke: var(--primary);
-  stroke-width: 4;
-}
-
-/* 반복 구조: the wheel turns */
-.pet__part[data-part='loop'][data-on='true'] .pet__wheel-ring {
-  fill: rgba(253, 186, 116, 0.16);
-  stroke: #fdba74;
-  stroke-width: 9;
-}
-
-.pet__part[data-part='loop'][data-on='true'] .pet__wheel-rungs {
-  stroke: #ea580c;
-  stroke-width: 9;
-  stroke-dasharray: 4 26.8;
-  stroke-linecap: butt;
-}
-
-.pet__part[data-part='loop'][data-on='true'] .pet__wheel {
-  animation: pet-spin 9s linear infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-/* every concept done: happy eyes, a crown, confetti, a little jump */
-.pet__confetti {
-  display: none;
-}
-
-.pet[data-complete='true'] .pet__confetti {
-  display: inline;
-  animation: pet-twinkle 1.4s ease-in-out infinite;
-}
-
-.pet[data-complete='true'] .pet__figure {
-  animation: pet-jump 1.1s ease-in-out infinite;
-}
-
-.pet[data-complete='true'] .pet__eyes {
-  display: none;
-}
-
-.pet[data-complete='true'] .pet__smile-eyes,
-.pet[data-complete='true'] .pet__crown {
-  display: inline;
-}
-
-@keyframes pet-pop {
-  from { transform: scale(0.6); opacity: 0; }
-  70% { transform: scale(1.1); }
-  to { transform: scale(1); opacity: 1; }
-}
-
-@keyframes pet-spin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes pet-jump {
-  0%, 100% { transform: translateY(0); }
-  45% { transform: translateY(-8px); }
-}
-
-@keyframes pet-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pet *,
-  .pet__part[data-on='true'] {
-    animation: none !important;
-  }
-}
-
-/* narrow screens: a short card under the concept buttons */
-@media (max-width: 860px) {
-  .practice-top {
-    padding-right: 0;
-  }
-
-  .pet {
-    position: static;
-    flex-direction: row;
-    gap: 12px;
-    width: auto;
-    height: 112px;
-    margin-top: 16px;
-    text-align: left;
-  }
-
-  .pet__art {
-    flex: 0 0 96px;
-    height: 100%;
-  }
-}
-
-/* ---------- concept / difficulty pickers ---------- */
-
-/* all the concepts on one row: equal columns, and a long title may wrap inside its button */
-.concept-tabs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  margin-top: 20px;
-}
-
-.concept-tab,
-.level-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-
-.concept-tab {
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 8px 6px;
-  border-radius: 14px;
-  font-size: 14.5px;
-  line-height: 1.25;
-  white-space: normal;
-  text-align: center;
-}
-
-.concept-tab__num {
-  margin-right: 5px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.concept-tab:hover,
-.level-button:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.concept-tab[aria-pressed='true'] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #ffffff;
-}
-
-.concept-tab[aria-pressed='true'] .concept-tab__num {
-  color: #c7d2fe;
-}
-
-.concept-tab__count {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.concept-tab__count[data-complete='true'] {
-  background: var(--accent-soft);
-  color: #047857;
-}
-
-.concept-tab[aria-pressed='true'] .concept-tab__count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-}
-
-.concept-tab:focus-visible,
-.level-button:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.45);
-  outline-offset: 2px;
-}
-
-.practice-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-}
-
-.practice-head h3 {
-  font-size: 19px;
-  font-weight: 800;
-}
-
-.practice-head__title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-}
-
-.practice-head__summary {
-  margin-top: 2px;
-  color: var(--muted);
-}
-
-.level-filter {
-  display: flex;
-  gap: 6px;
-}
-
-.level-button {
-  padding: 5px 12px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-.level-button__count {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.level-button[aria-pressed='true'] {
-  border-color: var(--text);
-  background: var(--text);
-  color: #ffffff;
-}
-
-.level-button[aria-pressed='true'] .level-button__count {
-  color: #cbd5e1;
-}
-
-/* ---------- problem cards ---------- */
-
-.problem-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.problem-card {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.problem-card[data-solved='true'] {
-  border-color: #a7f3d0;
-  box-shadow: inset 4px 0 0 var(--accent);
-}
-
-.problem-card__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.problem-card__num {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.problem-card__title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 800;
-  line-height: 1.35;
-}
-
-.level-badge {
-  flex-shrink: 0;
-  padding: 2px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.done-badge {
-  flex-shrink: 0;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.level-badge[data-level='easy'] {
-  border-color: #a7f3d0;
-  background: var(--accent-soft);
-  color: #047857;
-}
-
-.level-badge[data-level='medium'] {
-  border-color: #fde68a;
-  background: #fffbeb;
-  color: #b45309;
-}
-
-.level-badge[data-level='hard'] {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #b91c1c;
-}
-
-.example-row {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-
-.example {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-}
-
-.example__label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.problem-hint {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  font-size: 14px;
-}
-
-.problem-hint summary {
-  padding: 8px 12px;
-  color: var(--primary);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.problem-hint__body {
-  padding: 0 12px 10px;
-  font-size: 14px;
-}
-
-/* ---------- answer box ---------- */
-
-.answer {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
-.answer__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.answer__result {
-  display: grid;
-  gap: 6px;
-}
-
-.answer__result:empty {
-  display: none;
-}
-
-.answer__note {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.verdict {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.verdict[data-state='pass'] {
-  background: var(--accent-soft);
-  color: #047857;
-}
-
-.verdict[data-state='fail'] {
-  background: #fef2f2;
-  color: #b91c1c;
-}
-
-.verdict[data-state='warn'] {
-  background: #fffbeb;
-  color: #b45309;
-}
-
-@media (max-width: 960px) {
-  .problem-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .concept-tab {
-    font-size: 13px;
-  }
-}
-
-@media (max-width: 560px) {
-  .concept-tabs {
-    gap: 4px;
-  }
-
-  .concept-tab {
-    padding: 7px 3px;
-    font-size: 11.5px;
-  }
-
-  .concept-tab__num {
-    display: none;
-  }
-
-  .concept-tab__count {
-    padding: 1px 6px;
-    font-size: 11px;
-  }
-}
-
-@media (max-width: 560px) {
-  .problem-card {
-    padding: 16px;
-  }
-
-  .problem-card__head {
-    flex-wrap: wrap;
   }
 }
 
@@ -1751,13 +1335,6 @@ textarea.plan-input {
   }
 }
 
-/* ---------- practice: locked hint ---------- */
-
-.problem-hint--locked {
-  padding: 8px 12px;
-  color: var(--muted);
-}
-
 /* ==========================================================
    Project submission
    ========================================================== */
@@ -1894,7 +1471,7 @@ textarea.plan-input {
   gap: 8px;
 }
 
-/* "Colab에서 코드 만들기" card in the project guide column */
+/* "Colab에서 코드 작성하기" card in the project guide column */
 .colab-card {
   display: grid;
   gap: 12px;
@@ -1911,8 +1488,88 @@ textarea.plan-input {
 }
 
 .colab-card__hint {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+/* shown when the file cannot be made for the student: open a blank Colab file and rename it */
+.colab-fallback {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid var(--sky-300);
+  border-radius: 16px;
+  background: var(--sky-50);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.colab-fallback__open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sky-500), var(--sky-400));
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 10px 20px -12px rgba(2, 132, 199, 0.7);
+  transition: background 0.15s, transform 0.15s;
+}
+
+.colab-fallback__open:hover {
+  background: linear-gradient(90deg, var(--sky-600), var(--sky-500));
+  transform: translateY(-1px);
+}
+
+.colab-fallback__open:focus-visible {
+  outline: 3px solid rgba(56, 189, 248, 0.5);
+  outline-offset: 2px;
+}
+
+.colab-fallback__steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.colab-fallback__steps li::marker {
+  font-weight: 800;
+  color: var(--sky-700);
+}
+
+.colab-fallback__example {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.colab-fallback__example img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.colab-fallback__example figcaption {
+  color: var(--text-2);
   font-size: 13px;
-  color: var(--muted);
+}
+
+/* highlighter pen: pastel sky blue over the lower part of the words */
+.highlight {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: linear-gradient(transparent 38%, #bae6fd 38%, #bae6fd 92%, transparent 92%);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .colab-card .button--sky-outline:not(.button--small) {
@@ -1976,7 +1633,7 @@ textarea.plan-input {
   .student-top,
   .tabs,
   .toast,
-  .helper-tab,
+  .side-tabs,
   .helper-drawer,
   .submit-card,
   .deck__bar,

@@ -6,6 +6,7 @@
 //   Spaces, quotes, comments, variable names and the message inside input("...") do not matter.
 //   alt(a, b) means "a or b"; add another answer when a student solves a problem in a new way.
 import { alt } from './grader.js'
+import { SOLUTIONS } from './solutions.js'
 
 const lines = (...rows) => rows.join('\n')
 
@@ -23,7 +24,25 @@ const show = (label, name, isText = false) =>
 const atLeast = (name, n) => alt(`${name} >= ${n}`, `${name} > ${n - 1}`, `${n} <= ${name}`, `${n - 1} < ${name}`)
 const below = (name, n) => alt(`${name} < ${n}`, `${name} <= ${n - 1}`, `${n} > ${name}`, `${n - 1} >= ${name}`)
 
+/** a + b, in either order */
+const SUM = alt('a + b', 'b + a')
+
+/** low <= score < high, written in the ways students usually write a range */
+const between = (low, high) =>
+  alt(`${low} <= score < ${high}`, `score >= ${low} and score < ${high}`, `${low} <= score and score < ${high}`)
+
 const ifElse = (condition, yes, no) => lines(`if ${condition}:`, `    print("${yes}")`, 'else:', `    print("${no}")`)
+
+// ---------- common mistakes ----------
+// problem.mistakes: [{ test(code) -> boolean, message }]. When a wrong answer matches one,
+// its message is shown instead of the general advice, because the grader does not run the code.
+
+/** A variable that holds a number joined to text with + (hour + '시간'): Python stops with a TypeError. */
+const NUMBER_PLUS_TEXT = {
+  test: (code) => /(^|[^\w.(])(?!str\b)[A-Za-z_]\w*\s*\+\s*[fFrR]?['"]/m.test(code.replace(/#.*$/gm, '')),
+  message:
+    "숫자가 든 변수와 글자를 `+`로 바로 이어 붙이면 실행할 때 오류(`TypeError`)가 나요. `str(변수)`로 글자로 바꾼 뒤 이어 붙이거나, `print(변수, '시간')`처럼 쉼표로 나열해 보세요.",
+}
 
 /** Difficulty levels, easiest first. */
 export const LEVELS = [
@@ -215,8 +234,8 @@ export const CONCEPTS = [
         hint: '따옴표 안에 쓴 것은 글자 그대로 출력되고, 따옴표 밖에 쓴 계산식은 계산한 결과가 출력돼요. `print()` 안에서 글자와 계산식을 쉼표로 나열해 보세요.',
         answers: [
           lines(
-            `print(${alt('"3 + 4 =", 3 + 4', 'f"3 + 4 = {3 + 4}"', '"3 + 4 = " + str(3 + 4)')})`,
-            `print(${alt('"3 * 4 =", 3 * 4', 'f"3 * 4 = {3 * 4}"', '"3 * 4 = " + str(3 * 4)')})`,
+            `print(${alt('"3 + 4 =", 3 + 4', 'f"3 + 4 = {3 + 4}"', '"3 + 4 = " + str(3 + 4)', '"3 + 4 =", 4 + 3', 'f"3 + 4 = {4 + 3}"')})`,
+            `print(${alt('"3 * 4 =", 3 * 4', 'f"3 * 4 = {3 * 4}"', '"3 * 4 = " + str(3 * 4)', '"3 * 4 =", 4 * 3', 'f"3 * 4 = {4 * 3}"')})`,
           ),
         ],
       },
@@ -225,7 +244,7 @@ export const CONCEPTS = [
         title: '따옴표가 들어간 문장 출력하기',
         task: '큰따옴표가 들어 있는 아래 문장을 그대로 출력해 보세요.',
         output: '선생님이 "참 잘했어요!"라고 말했다.',
-        hint: '문자열 안에 큰따옴표를 넣고 싶다면, 문자열 전체는 어떤 따옴표로 감싸면 좋을까요?',
+        hint: "문자열 안에 큰따옴표를 넣는 방법은 두 가지예요. ① 문자열 전체를 작은따옴표(`'`)로 감싸기 ② 큰따옴표 앞에 백슬래시(`\\`)를 붙여 `\\\"`처럼 쓰기. 둘 중 하나를 골라 코드를 작성해 보세요.",
         // 'a "b" c' and "a \"b\" c" are the same answer for the grader.
         answers: [`print('선생님이 "참 잘했어요!"라고 말했다.')`],
       },
@@ -234,7 +253,7 @@ export const CONCEPTS = [
         title: 'print() 한 번으로 시간표 출력하기',
         task: '`print()`를 **한 번만** 사용해 아래처럼 시간표를 **세 줄**로 출력해 보세요.',
         output: lines('1교시 국어', '2교시 수학', '3교시 영어'),
-        hint: '문자열 안에서 줄을 바꾸고 싶을 때 쓰는 특별한 기호가 있어요. 백슬래시(\\)로 시작하는 기호를 찾아보세요.',
+        hint: "문자열 안에서 줄을 바꾸는 방법은 두 가지예요. ① 백슬래시(`\\`)로 시작하는 줄바꿈 기호를 문자열 안에 쓰기 ② 따옴표 세 개(`'''`)로 문자열을 감싸고 그 안에서 실제로 줄을 바꾸기. 둘 중 하나를 골라 코드를 작성해 보세요.",
         answers: [
           'print("1교시 국어\\n2교시 수학\\n3교시 영어")',
           'print("1교시 국어", "2교시 수학", "3교시 영어", sep="\\n")',
@@ -308,6 +327,15 @@ export const CONCEPTS = [
             show('넓이:', 'area'),
             show('둘레:', 'perimeter'),
           ),
+          // print the area before working out the perimeter
+          lines(
+            'width = 8',
+            'height = 5',
+            `area = ${alt('width * height', 'height * width')}`,
+            show('넓이:', 'area'),
+            `perimeter = ${alt('(width + height) * 2', '2 * (width + height)', 'width * 2 + height * 2', '2 * width + 2 * height')}`,
+            show('둘레:', 'perimeter'),
+          ),
         ],
       },
       {
@@ -317,6 +345,7 @@ export const CONCEPTS = [
         output: '1시간 2분 5초',
         hint: '몫을 구하는 `//`와 나머지를 구하는 `%` 연산자를 써요. 1시간은 3600초예요. 시간을 구하고 남은 초로 다시 분을 구해 보세요.',
         answers: SECONDS_ANSWERS,
+        mistakes: [NUMBER_PLUS_TEXT],
       },
     ],
   },
@@ -356,11 +385,11 @@ export const CONCEPTS = [
         output: '8',
         hint: '결과가 `35`로 나온다면 문자열끼리 이어 붙은 거예요. 입력값을 정수로 바꿔 주는 함수를 찾아보세요.',
         answers: [
-          lines(read('a'), read('b'), alt('print(a + b)', lines('total = a + b', 'print(total)'))),
+          lines(read('a'), read('b'), alt(`print(${SUM})`, `print(f"{${SUM}}")`, lines(`total = ${SUM}`, 'print(total)'))),
           lines(
             'a = input()',
             'b = input()',
-            alt('print(int(a) + int(b))', lines('total = int(a) + int(b)', 'print(total)'), lines('a = int(a)', 'b = int(b)', alt('print(a + b)', lines('total = a + b', 'print(total)')))),
+            alt('print(int(a) + int(b))', lines('total = int(a) + int(b)', 'print(total)'), lines('a = int(a)', 'b = int(b)', alt(`print(${SUM})`, lines(`total = ${SUM}`, 'print(total)')))),
           ),
         ],
       },
@@ -382,7 +411,11 @@ export const CONCEPTS = [
         hint: '`input().split()`은 입력한 한 줄을 빈칸 기준으로 나눠 줘요. 나눈 값은 아직 문자열이라는 점을 기억하세요.',
         answers: [
           lines(
-            alt('a, b = map(int, input().split())', lines('a, b = input().split()', 'a = int(a)', 'b = int(b)')),
+            alt(
+              'a, b = map(int, input().split())',
+              lines('a, b = input().split()', 'a = int(a)', 'b = int(b)'),
+              lines('nums = input().split()', 'a = int(nums[0])', 'b = int(nums[1])'),
+            ),
             calc('+'),
             calc('-'),
             calc('*'),
@@ -407,6 +440,7 @@ export const CONCEPTS = [
         answers: [
           lines(read('score', ['int', 'float']), ifElse(atLeast('score', 60), '합격', '불합격')),
           lines(read('score', ['int', 'float']), ifElse(below('score', 60), '불합격', '합격')),
+          lines(read('score', ['int', 'float']), `if ${atLeast('score', 60)}:`, '    print("합격")', `elif ${below('score', 60)}:`, '    print("불합격")'),
         ],
       },
       {
@@ -450,6 +484,18 @@ export const CONCEPTS = [
             '    print("B")',
             'else:',
             '    print("A")',
+          ),
+          // each grade written as a range: 80 <= score < 90, or score >= 80 and score < 90
+          lines(
+            read('score', ['int', 'float']),
+            `if ${atLeast('score', 90)}:`,
+            '    print("A")',
+            `elif ${between(80, 90)}:`,
+            '    print("B")',
+            `elif ${between(70, 80)}:`,
+            '    print("C")',
+            'else:',
+            '    print("F")',
           ),
         ],
       },
@@ -511,6 +557,8 @@ export const CONCEPTS = [
         answers: [
           lines(read('n'), `for i in range(${alt('n', '0, n', '1, n + 1')}):`, '    print("파이팅!")'),
           lines('for i in range(int(input())):', '    print("파이팅!")'),
+          lines(read('n'), 'i = 0', `while ${alt('i < n', 'n > i')}:`, '    print("파이팅!")', '    i = i + 1'),
+          lines(read('n'), 'i = 1', `while ${alt('i <= n', 'n >= i')}:`, '    print("파이팅!")', '    i = i + 1'),
         ],
       },
       {
@@ -525,6 +573,13 @@ export const CONCEPTS = [
             alt(lines(read('n'), 'total = 0'), lines('total = 0', read('n'))),
             `for i in range(${alt('1, n + 1', 'n + 1', '0, n + 1')}):`,
             `    total = ${alt('total + i', 'i + total')}`,
+            'print(total)',
+          ),
+          lines(
+            alt(lines(read('n'), 'total = 0', 'i = 1'), lines('total = 0', 'i = 1', read('n')), lines(read('n'), 'i = 1', 'total = 0')),
+            `while ${alt('i <= n', 'n >= i')}:`,
+            `    total = ${alt('total + i', 'i + total')}`,
+            '    i = i + 1',
             'print(total)',
           ),
         ],
@@ -546,7 +601,13 @@ export const CONCEPTS = [
           '3 x 9 = 27',
         ),
         hint: '한 줄에서 바뀌는 값은 곱하는 수와 결과뿐이에요. 바뀌는 값을 반복 변수로 두고 한 줄의 출력 형식을 먼저 만들어 보세요.',
-        answers: [lines(read('n'), 'for i in range(1, 10):', `    print(${alt('n, "x", i, "=", n * i', 'f"{n} x {i} = {n * i}"')})`)],
+        answers: [
+          lines(
+            read('n'),
+            'for i in range(1, 10):',
+            `    print(${alt('n, "x", i, "=", n * i', 'n, "x", i, "=", i * n', 'f"{n} x {i} = {n * i}"', 'f"{n} x {i} = {i * n}"', 'str(n) + " x " + str(i) + " = " + str(n * i)')})`,
+          ),
+        ],
       },
       {
         level: 'hard',
@@ -556,6 +617,7 @@ export const CONCEPTS = [
         output: lines('더 큰 수예요', '더 작은 수예요', '정답! 3번 만에 맞혔어요'),
         hint: '몇 번 반복할지 미리 알 수 없을 때는 `while` 문이 잘 어울려요. 시도 횟수를 세는 변수가 필요하고, 반복 안에서 선택 구조로 크기를 비교해요.',
         answers: GUESS_ANSWERS,
+        mistakes: [NUMBER_PLUS_TEXT],
       },
     ],
   },
@@ -610,3 +672,11 @@ export const CONCEPTS = [
     ],
   },
 ]
+
+// Model answers (solutions.js): shown after a problem is solved, and always accepted as answers.
+CONCEPTS.forEach((concept) =>
+  concept.problems.forEach((problem, i) => {
+    problem.solutions = SOLUTIONS[`${concept.id}-${i + 1}`] ?? []
+    problem.answers.push(...problem.solutions.map((solution) => solution.code))
+  }),
+)
