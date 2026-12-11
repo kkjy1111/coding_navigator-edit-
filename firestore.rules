@@ -58,9 +58,10 @@ service cloud.firestore {
 
     // ---------- 하루 사용 횟수 ----------
 
-    // 한국 시간(UTC+9) 기준 날짜 번호. 앱(store.js)도 같은 방식으로 계산합니다.
+    // 한국 시간(UTC+9) 기준 날짜 번호(정수). 앱(store.js)도 같은 방식으로 계산합니다.
+    // math.floor는 소수(예: 20798.0)를 돌려줘서 문서 이름과 맞지 않으므로 int()로 정수로 바꿉니다.
     function kstDay() {
-      return math.floor((request.time.toMillis() + 32400000) / 86400000);
+      return int((request.time.toMillis() + 32400000) / 86400000);
     }
 
     function todayCounterId() {
