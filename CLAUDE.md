@@ -44,7 +44,9 @@ GitHub에 업로드한 후 Netlify와 연동하여 배포합니다.
   - 저장: `submissions/{id}`(계획서·단계·작은 사본)와 `submissionFiles/{id}`(원본)를 같은 ID로 한 번에(batch) 저장. 원본은 교사가 '원본 내려받기'를 누를 때만 읽음. Firestore 문서 크기 한도(약 1MB) 때문에 그보다 큰 파일은 받을 수 없음
   - `src/slides.js` — 발표 슬라이드(16:9, 고정 형식: 표지 → 프로젝트 소개 → 입력과 출력 → 변수와 자료형 → 제어 구조 → 제작 과정 → 완성 코드 → 마무리)와 넘겨 보는 뷰어. 계획서 ①~⑦(⑧ 걱정되는 부분은 슬라이드에 넣지 않음), 단계 체크 현황, 올린 코드만 바뀜. 학생·교사 페이지 공용, 스타일은 `app.css`(슬라이드 안 크기는 `cqw` 단위)
 - 교사 기능: `src/teacher-dashboard.js`(왼쪽 사이드바 날짜·학생 필터, 숨기기/펼치기, 단계별 기록 보기·삭제. 헤더의 '문제 정답' 버튼(`src/teacher-answers.js`): 학생의 01 문제풀기와 같은 화면에서 코드 입력 칸 대신 힌트·모범 답안(여러 풀이)·정답으로 인정하는 코드([ A | B ] 표기)를 보여 줌. 문제풀기 탭: 학생별로 단계마다 푼 개수·푼 문제 번호·전체 개수. 프로젝트 제출 탭: 올린 Colab 파일의 셀 보기(`src/notebook-view.js`, '실행 결과도 보기'는 원본을 불러옴)·발표 슬라이드·ipynb 원본 내려받기) · `src/teacher.css`
-- `src/api.js` — AI 요청(OpenAI Responses API / Claude 공식 SDK / Upstage Chat Completions), 키 확인, 오류 안내
+- `netlify/functions/ai.mjs` — AI 요청을 서버에서 처리하는 Netlify Function(`/.netlify/functions/ai`). 키(`AI_API_KEY`)는 서버에만 있음. Firebase 로그인(ID 토큰) 확인, 요청 종류(`hint`·`guide`·`analysis`)에 맞는 지시문을 서버가 고름, 오류 도우미·가이드라인은 오늘 횟수(`dailyCounts`)가 남아 있을 때만 요청. OpenAI Responses API / Claude 공식 SDK / Upstage Chat Completions, 키 확인, 오류 안내. Netlify 실행 한도(약 60초) 때문에 55초에서 끊음
+- `src/api.js` — 브라우저 쪽: 로그인 토큰과 함께 위 함수를 부름(`verifyApiKey`, `generateText`), 서버가 알려 준 AI 종류·모델을 `aiConfig`에 담음
+- `vite.config.js` — `npm run dev`에서도 `/.netlify/functions/ai`를 같은 함수로 처리(`.env.local`의 `AI_*` 사용). `vite preview`에는 없음. `netlify.toml` — 빌드·함수 폴더 설정
 - `src/ai-status.js` — AI 연결 상태 표시. 키가 실제로 확인되어야 AI 버튼이 활성화됨
 - `src/prompts.js` — AI 지시문(정답 코드 제공 금지 등) / `src/plan-fields.js` — 프로젝트 계획서 항목 ①~⑧
 - `src/firebaseConfig.js` — Firebase 초기화(`app`, `auth`, `db`, `googleProvider`), 값은 `VITE_FIREBASE_*` 환경 변수
@@ -55,12 +57,12 @@ GitHub에 업로드한 후 Netlify와 연동하여 배포합니다.
 - `src/markdown.js`(marked + DOMPurify) · `src/dom.js` · `src/toast.js` — 화면 도우미
 - `public/favicon.svg` — 로고 겸 파비콘
 - 폰트: `pretendard`, `@fontsource-variable/jetbrains-mono` (npm 설치, 각 JS 진입 파일에서 import)
-- `.env.local` — `VITE_AI_PROVIDER`(openai | claude | upstage), `VITE_API_KEY`, `VITE_AI_MODEL`(선택), `VITE_FIREBASE_*`, `VITE_ADMIN_UIDS`(쉼표 구분), Git 제외
+- `.env.local` — `AI_PROVIDER`(openai | claude | upstage), `AI_API_KEY`, `AI_MODEL`(선택) — 서버(함수)용, `VITE_` 붙이지 않음 / `VITE_FIREBASE_*`, `VITE_ADMIN_UIDS`(쉼표 구분), Git 제외
 
 ## API Key 주의
 
-- `VITE_` 환경 변수는 빌드 결과(브라우저 JS)에 그대로 포함되어 누구나 볼 수 있습니다. 로컬 테스트 용도로만 사용합니다.
-- 실제 키가 들어간 빌드를 공개 배포하지 않습니다. 배포 시에는 Netlify Functions 또는 별도 백엔드로 API 요청을 옮깁니다.
+- `VITE_` 환경 변수는 빌드 결과(브라우저 JS)에 그대로 포함되어 누구나 볼 수 있습니다. AI 키에는 절대 `VITE_`를 붙이지 않습니다.
+- AI 요청은 Netlify Function(`netlify/functions/ai.mjs`)에서만 하고, 키는 `AI_API_KEY`(서버 전용)로 둡니다. 브라우저 코드에서 AI 서비스를 직접 부르지 않습니다.
 
 ## 빌드 및 배포
 
@@ -69,5 +71,6 @@ GitHub에 업로드한 후 Netlify와 연동하여 배포합니다.
 - Netlify 설정
   - Build command: `npm run build`
   - Publish directory: `dist`
-  - 환경 변수: Netlify 사이트 설정 > Environment variables에 `VITE_FIREBASE_*`, `VITE_ADMIN_UIDS` 등록 (`.env.local`은 업로드되지 않음)
+  - 환경 변수: Netlify 사이트 설정 > Environment variables에 `VITE_FIREBASE_*`, `VITE_ADMIN_UIDS`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`(선택) 등록 (`.env.local`은 업로드되지 않음). 예전 `VITE_API_KEY`는 삭제
+  - Functions 폴더: `netlify/functions` (`netlify.toml`에 설정됨)
   - Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 Netlify 주소 추가

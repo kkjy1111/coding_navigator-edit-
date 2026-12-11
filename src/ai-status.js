@@ -35,14 +35,9 @@ export function onAiReadyChange(fn) {
 }
 
 export async function checkAi() {
-  if (!aiConfig.apiKey) {
-    state = 'missing'
-    fatal = true
-    render('키 미설정', '.env.local 파일에 VITE_AI_PROVIDER와 VITE_API_KEY를 입력한 뒤 개발 서버를 재시작하세요.')
-    return
-  }
+  // The key is on the server (netlify/functions/ai.mjs); it reports a missing key as an error.
   state = 'checking'
-  render('키 확인 중…', `${aiConfig.label} API Key를 확인하고 있습니다.`)
+  render('키 확인 중…', '서버의 AI API Key를 확인하고 있습니다.')
   try {
     await verifyApiKey()
     state = 'ready'
