@@ -6,7 +6,7 @@
 
 .student-top {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 20px;
 }
 
@@ -15,29 +15,42 @@
 }
 
 .student-top__intro h1 {
-  margin-top: 6px;
-  font-size: 22px;
+  margin-top: 0;
+  font-size: 16px;
+}
+
+/* the title line is short: less space above it and below it */
+.app-main:has(> .student-top) {
+  padding-top: 12px;
+}
+
+.student-top + .tabs {
+  margin-top: 10px;
 }
 
 /* compact box, only as wide as its text, aligned right */
 .student-top .ai-status {
   flex: 0 1 auto;
   min-width: 0;
-  margin: 0 0 2px auto;
-  padding: 6px 16px 6px 14px;
-  gap: 6px 10px;
+  margin: 0 0 0 auto;
+  padding: 2px 10px 2px 8px;
+  gap: 2px 6px;
   border-radius: 999px;
+}
+
+.student-top .ai-status__title {
+  font-size: 11px;
 }
 
 .student-top .ai-status__detail {
   flex: 0 1 auto;
   min-width: 0;
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .student-top .status-badge {
-  padding: 2px 10px;
-  font-size: 12.5px;
+  padding: 0 7px;
+  font-size: 10.5px;
 }
 
 @media (max-width: 900px) {
@@ -130,7 +143,7 @@
 
 .badge-required {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .badge-optional {
@@ -158,7 +171,7 @@ textarea.input {
 .input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  box-shadow: 0 0 0 3px rgba(143, 128, 242, 0.15);
 }
 
 .input:disabled {
@@ -183,7 +196,7 @@ textarea.input {
 }
 
 .code-editor:focus-within {
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 0 0 3px rgba(143, 128, 242, 0.3);
 }
 
 .code-editor__gutter,
@@ -246,7 +259,7 @@ textarea.input {
   padding: 3px 12px;
   border-radius: 999px;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 13px;
   font-weight: 700;
 }
@@ -517,7 +530,7 @@ textarea.input {
 }
 
 .side-tab:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline: 3px solid rgba(143, 128, 242, 0.45);
   outline-offset: 2px;
 }
 
@@ -619,7 +632,7 @@ body[data-auth='pending'] .side-tabs {
 }
 
 .colab-step__head--project .colab-step__num {
-  background: #8b5cf6;
+  background: #b4a0f8;
 }
 
 .colab-step__head--project .colab-step__label {
@@ -646,16 +659,38 @@ body[data-auth='pending'] .side-tabs {
   line-height: 1.55;
 }
 
+/* the same how-to lists at the top of 01 문제풀기 and 02 프로젝트 가이드 */
+.step-how {
+  max-width: 760px;
+  margin-top: 10px;
+}
+
+/* 01 문제풀기: use the whole width left of the hamster, so step 3 fits on one line */
+#panel-practice .step-how {
+  max-width: none;
+}
+
+/* a note under the numbered steps: no number, in a warning colour */
+.step-how__note {
+  margin-left: -1.12em; /* start under the step numbers (the "5. " marker is about 1.1em wide) */
+  list-style: none;
+  margin-top: 2px;
+  color: #b45309;
+  font-weight: 700;
+}
+
 .colab-step__how li::marker {
   color: var(--sky-700);
   font-weight: 800;
 }
 
-.colab-step__head--project ~ .colab-step__how {
-  background: #f5f3ff;
+/* 02 프로젝트 가이드: no box of its own, same background as the panel */
+.colab-step__how--project {
+  padding-left: 22px;
+  background: transparent;
 }
 
-.colab-step__head--project ~ .colab-step__how li::marker {
+.colab-step__how--project li::marker {
   color: #6d28d9;
 }
 
@@ -704,6 +739,28 @@ body[data-auth='pending'] .side-tabs {
   font-weight: 700;
   line-height: 1.55;
   white-space: nowrap;
+}
+
+/* a small copy of the left-edge '코드 작성 파일' tab (sky blue, laid flat in the line) */
+.mini-side-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 0 8px 8px 0;
+  background: #0ea5e9;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.55;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.mini-side-tab svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
 }
 
 .mini-tab__num {
@@ -833,7 +890,9 @@ body[data-auth='pending'] .side-tabs {
   background: linear-gradient(180deg, #f3faff 0%, #eef7fd 100%);
 }
 
-.panel--project .panel__head h2 {
+.panel--project .panel__head h2,
+#panel-submit .panel__head h2,
+#panel-practice .practice-title h2 {
   font-size: 26px;
 }
 
@@ -1383,7 +1442,7 @@ textarea.plan-input {
 }
 
 .info-note a {
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 700;
 }
 
@@ -1529,6 +1588,29 @@ textarea.plan-input {
 .colab-fallback__open:focus-visible {
   outline: 3px solid rgba(56, 189, 248, 0.5);
   outline-offset: 2px;
+}
+
+/* the how-to under "새 Colab 파일 열기": folded until the student opens it */
+.colab-fallback__more {
+  display: grid;
+  gap: 10px;
+}
+
+.colab-fallback__more summary {
+  width: fit-content;
+  padding: 4px 2px;
+  color: var(--sky-700);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.colab-fallback__more summary:hover {
+  text-decoration: underline;
+}
+
+.colab-fallback__more[open] summary {
+  margin-bottom: 8px;
 }
 
 .colab-fallback__steps {
@@ -1678,4 +1760,12 @@ textarea.plan-input {
   .deck__stage .slide:last-child {
     break-after: auto;
   }
+}
+
+/* a highlighted phrase in a panel title (02 프로젝트 가이드: 나만의 프로그램 만들기) */
+.title-mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: linear-gradient(transparent 55%, #e4defd 55%);
+  color: var(--primary-text);
 }

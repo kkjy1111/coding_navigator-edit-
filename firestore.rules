@@ -5,7 +5,7 @@ rules_version = '2';
 //
 // 역할
 // - 비로그인: 아무것도 할 수 없음
-// - 학생(로그인 사용자): 본인 기록 생성, 본인 기록 일부 읽기 (수정·삭제 불가)
+// - 학생(로그인 사용자): 본인 기록 생성, 본인 기록 일부 읽기 (수정·삭제 불가), 회원가입 때 본인 반·번호·이름 한 번 저장
 // - 관리자(교사): 아래 isAdmin()의 UID 목록. .env.local 의 VITE_ADMIN_UIDS 와 같게 유지하세요.
 //
 // 하루 사용 횟수 (한국 시간 기준)
@@ -217,6 +217,7 @@ service cloud.firestore {
     // ---------- 02 프로젝트 가이드 (학생별 최신 상태, 문서 ID = 학생 UID) ----------
     match /projects/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow delete: if isAdmin();
       allow create, update: if signedIn()
         && request.auth.uid == uid
         && incoming().keys().hasOnly(['uid', 'name', 'email', 'step', 'plan', 'guide', 'guideCreatedAt', 'checks', 'submission', 'updatedAt'])
@@ -264,6 +265,29 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/submissions/$(id))
         && getAfter(/databases/$(database)/documents/submissions/$(id)).data.uid == request.auth.uid
         && getAfter(/databases/$(database)/documents/submissions/$(id)).data.fileName == incoming().fileName;
+    }
+
+    // ---------- 학생 정보: 반 · 번호 · 이름 (문서 ID = 학생 UID) ----------
+    // 학생은 회원가입할 때 본인 것을 한 번만 만들고, 그 뒤 수정은 교사만 합니다. 반 1~7, 번호 1~34.
+    function profileOk(d, uid) {
+      return d.keys().hasOnly(['uid', 'email', 'name', 'classNo', 'number', 'updatedAt'])
+        && d.keys().hasAll(['uid', 'email', 'name', 'classNo', 'number', 'updatedAt'])
+        && d.uid == uid
+        && str(d.email, 100)
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 30
+        && d.classNo is int && d.classNo >= 1 && d.classNo <= 7
+        && d.number is int && d.number >= 1 && d.number <= 34
+        && d.updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if (signedIn() && request.auth.uid == uid
+          && incoming().email == request.auth.token.email
+          && profileOk(incoming(), uid))
+        || (isAdmin() && profileOk(incoming(), uid));
+      allow update: if isAdmin() && profileOk(incoming(), uid);
+      allow delete: if isAdmin();
     }
 
     // ---------- 하루 사용 횟수 카운터 (문서 ID = UID_날짜번호) ----------

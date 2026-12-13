@@ -8,6 +8,7 @@
 // - projects/{uid} : 02 프로젝트 가이드 — the student's latest plan + check status (teacher dashboard)
 // - submissions    : 03 프로젝트 제출 — one document per "선생님께 제출" (plan, checked steps, cells of the notebook)
 // - submissionFiles/{same id} : 03 프로젝트 제출 — the uploaded .ipynb file as it is (read only when needed)
+// - users/{uid}    : 반·번호·이름 of a student (written at sign-up, the teacher can fix them)
 // - dailyCounts/{uid}_{day} : how many times the student used each feature today (Korean time).
 //   Saved in the same transaction as the record, so firestore.rules can enforce the daily limits.
 // Every document stores uid, name, email and step (단계 이름).
@@ -323,6 +324,58 @@ export async function getLatestSubmission() {
 }
 
 // ---------- teacher dashboard (administrators only, see firestore.rules) ----------
+
+// ---------- 학생 정보 (users/{uid}: 반 · 번호 · 이름) ----------
+
+function profileData(uid, email, { classNo, number, name }) {
+  return { uid, email: email ?? '', name: name.trim().slice(0, 30), classNo, number, updatedAt: serverTimestamp() }
+}
+
+/** The student's own 반·번호·이름, saved once at sign-up (students cannot change them afterwards). */
+export async function saveMyProfile(profile) {
+  const user = auth?.currentUser
+  if (!user) throw new Error('로그인이 필요합니다.')
+  await setDoc(doc(db, 'users', user.uid), profileData(user.uid, user.email, profile))
+}
+
+/** Teacher: live map uid -> { uid, email, name, classNo, number }. Returns a function that stops listening. */
+export function subscribeProfiles(onChange, onError) {
+  return onSnapshot(
+    collection(db, 'users'),
+    (snapshot) => onChange(new Map(snapshot.docs.map((d) => [d.id, d.data()]))),
+    onError,
+  )
+}
+
+/**
+ * Teacher: delete everything saved for one student — 반·번호·이름 (users), 문제풀기 (practice),
+ * the plan (projects) and every record (questions, analyses, projectLogs, submissions + their files).
+ * The sign-in account itself can only be deleted in the Firebase console (Authentication).
+ * Returns how many documents were deleted.
+ */
+export async function deleteStudentData(uid) {
+  const refs = [doc(db, 'users', uid), doc(db, 'practice', uid), doc(db, 'projects', uid)]
+  for (const name of ['questions', 'analyses', 'projectLogs', 'submissions']) {
+    const snapshot = await getDocs(query(collection(db, name), where('uid', '==', uid)))
+    for (const d of snapshot.docs) {
+      refs.push(d.ref)
+      if (name === 'submissions') refs.push(doc(db, 'submissionFiles', d.id))
+    }
+  }
+  // a batch holds at most 500 writes
+  for (let i = 0; i < refs.length; i += 450) {
+    const batch = writeBatch(db)
+    refs.slice(i, i + 450).forEach((ref) => batch.delete(ref))
+    await batch.commit()
+  }
+  return refs.length
+}
+
+/** Teacher: save (or fix) a student's 반·번호·이름. */
+export async function saveStudentProfile(uid, email, profile) {
+  await setDoc(doc(db, 'users', uid), profileData(uid, email, profile))
+}
+
 
 export const RECORD_COLLECTIONS = ['practice', 'questions', 'analyses', 'projectLogs', 'submissions']
 

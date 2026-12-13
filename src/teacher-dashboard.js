@@ -1,6 +1,7 @@
 // Teacher dashboard: date / student filters (left sidebar) + records by step with delete buttons.
 // Data: Firestore collections practice / questions / analyses / projectLogs / submissions (live updates).
-import { deleteRecord, getSubmissionFile, storeErrorMessage, subscribeAllRecords } from './store.js'
+import { deleteRecord, getSubmissionFile, storeErrorMessage, subscribeAllRecords, subscribeProfiles } from './store.js'
+import { compareStudents, setupStudentTable } from './teacher-students.js'
 import { PLAN_FIELDS } from './plan-fields.js'
 import { renderMarkdown } from './markdown.js'
 import { CONCEPTS } from './problems.js'
@@ -20,6 +21,13 @@ const STEPS = [
   { key: 'submissions', collection: 'submissions', label: '프로젝트 제출' },
 ]
 const SIDEBAR_KEY = 'codeguide:teacher-sidebar'
+const SORT_KEY = 'codeguide:teacher-sort'
+// how each tab orders its records (chosen per tab, remembered in this browser)
+const SORTS = [
+  ['newest', '날짜 최신순'],
+  ['oldest', '날짜 오래된순'],
+  ['class', '반·번호순'],
+]
 
 // ---------- date helpers (local time) ----------
 
@@ -41,9 +49,23 @@ function dateLabel(key) {
   return `${y}. ${m}. ${d}. (${day})`
 }
 
-const userName = (r) => r.name || r.email || '이름 없음'
-/** "사용자 이름 (날짜, 시간)" */
-const recordTitle = (r) => `${userName(r)} (${dateKey(r.createdAt)}, ${timeText(r.createdAt)})`
+// 반 · 번호 · 이름 of each student (users/{uid}); the name there wins over the one saved with the record
+let profiles = new Map()
+const userName = (r) => profiles.get(r.uid)?.name || r.name || r.email || '이름 없음'
+/** "3반 15번" or '' */
+function classLabel(uid) {
+  const p = profiles.get(uid)
+  return p ? `${p.classNo}반 ${p.number}번` : ''
+}
+/** "3반 15번 홍길동" */
+/** '3' (반) or 'none' (반·번호 미입력) */
+function classKey(uid) {
+  const classNo = profiles.get(uid)?.classNo
+  return classNo != null ? String(classNo) : 'none'
+}
+const studentLabel = (r) => [classLabel(r.uid), userName(r)].filter(Boolean).join(' ')
+/** "3반 15번 홍길동 (날짜, 시간)" */
+const recordTitle = (r) => `${studentLabel(r)} (${dateKey(r.createdAt)}, ${timeText(r.createdAt)})`
 
 export function setupTeacherDashboard() {
   const els = {
@@ -52,28 +74,29 @@ export function setupTeacherDashboard() {
     toggleLabel: document.querySelector('#sidebar-toggle-label'),
     dateList: document.querySelector('#date-list'),
     dateEmpty: document.querySelector('#date-empty'),
+    datesSummary: document.querySelector('#dates-summary'),
+    classList: document.querySelector('#class-list'),
+    classEmpty: document.querySelector('#class-empty'),
+    classesSummary: document.querySelector('#classes-summary'),
+    usersSummary: document.querySelector('#users-summary'),
     userList: document.querySelector('#user-list'),
     userEmpty: document.querySelector('#user-empty'),
     summary: document.querySelector('#filter-summary'),
-    stats: {
-      students: document.querySelector('#stat-students'),
-      practice: document.querySelector('#stat-practice'),
-      questions: document.querySelector('#stat-questions'),
-      analyses: document.querySelector('#stat-analyses'),
-      projects: document.querySelector('#stat-projects'),
-      submissions: document.querySelector('#stat-submissions'),
-    },
   }
 
   let records = { practice: [], questions: [], analyses: [], projectLogs: [], submissions: [] }
   let selectedDates = new Set()
   const excludedUsers = new Set()
+  // unchecked 반 ('3', 'none'); a new 반 shows up checked
+  const excludedClasses = new Set()
   const openIds = new Set() // keep opened records open when the list re-renders
-  let firstLoad = true
+  // true while every date is chosen (the default): dates that appear later are chosen too
+  let allDates = true
 
   const allRecords = () => STEPS.flatMap((step) => records[step.collection])
   const inSelectedDates = (r) => selectedDates.has(dateKey(r.createdAt))
-  const visible = (r) => inSelectedDates(r) && !excludedUsers.has(r.uid)
+  const inSelectedClasses = (r) => !excludedClasses.has(classKey(r.uid))
+  const visible = (r) => inSelectedDates(r) && inSelectedClasses(r) && !excludedUsers.has(r.uid)
 
   // ---------- sidebar: collapse / expand ----------
 
@@ -106,12 +129,14 @@ export function setupTeacherDashboard() {
     for (const r of allRecords()) counts.set(dateKey(r.createdAt), (counts.get(dateKey(r.createdAt)) ?? 0) + 1)
     const keys = [...counts.keys()].sort().reverse()
 
-    // First load: show the most recent day. Afterwards keep the teacher's choice.
-    if (firstLoad && keys.length) {
-      selectedDates = new Set([keys[0]])
-      firstLoad = false
-    }
+    // Every date by default; once the teacher changes the choice, keep it.
+    if (allDates) selectedDates = new Set(keys)
     selectedDates = new Set([...selectedDates].filter((k) => counts.has(k)))
+    els.datesSummary.textContent = !keys.length
+      ? ''
+      : selectedDates.size === keys.length
+        ? `전체 ${keys.length}일 선택됨`
+        : `${keys.length}일 중 ${selectedDates.size}일 선택됨`
 
     els.dateList.replaceChildren(
       ...keys.map((key) =>
@@ -123,6 +148,9 @@ export function setupTeacherDashboard() {
           onChange: (checked) => {
             if (checked) selectedDates.add(key)
             else selectedDates.delete(key)
+            allDates = selectedDates.size === keys.length
+            renderDates()
+            renderClasses()
             renderUsers()
             renderRecords()
           },
@@ -132,33 +160,84 @@ export function setupTeacherDashboard() {
     els.dateEmpty.hidden = keys.length > 0
   }
 
+  // ---------- sidebar: 반 ----------
+
+  function renderClasses() {
+    const students = new Map() // classKey -> Set of uid
+    for (const r of allRecords().filter(inSelectedDates)) {
+      const key = classKey(r.uid)
+      if (!students.has(key)) students.set(key, new Set())
+      students.get(key).add(r.uid)
+    }
+    // 1반, 2반, … then 미입력
+    const keys = [...students.keys()].sort((a, b) => (a === 'none') - (b === 'none') || Number(a) - Number(b))
+    els.classList.replaceChildren(
+      ...keys.map((key) =>
+        checkItem({
+          value: key,
+          checked: !excludedClasses.has(key),
+          label: key === 'none' ? '반 미입력' : `${key}반`,
+          meta: `${students.get(key).size}명`,
+          onChange: (checked) => {
+            if (checked) excludedClasses.delete(key)
+            else excludedClasses.add(key)
+            renderClasses()
+            renderUsers()
+            renderRecords()
+          },
+        }),
+      ),
+    )
+    els.classEmpty.hidden = keys.length > 0
+    const chosen = keys.filter((key) => !excludedClasses.has(key)).length
+    els.classesSummary.textContent = !keys.length
+      ? ''
+      : chosen === keys.length
+        ? `전체 ${keys.length}개 반 선택됨`
+        : `${keys.length}개 반 중 ${chosen}개 선택됨`
+    els.classEmpty.textContent = selectedDates.size ? '선택한 날짜에 기록이 있는 반이 없어요.' : '날짜를 선택하면 반이 표시돼요.'
+  }
+
   // ---------- sidebar: students ----------
 
   function renderUsers() {
     const users = new Map()
-    for (const r of allRecords().filter(inSelectedDates)) {
-      const u = users.get(r.uid) ?? { uid: r.uid, name: userName(r), email: r.email ?? '', count: 0 }
+    for (const r of allRecords().filter((r) => inSelectedDates(r) && inSelectedClasses(r))) {
+      const p = profiles.get(r.uid)
+      const u = users.get(r.uid) ?? { uid: r.uid, name: userName(r), label: studentLabel(r), email: r.email ?? '', classNo: p?.classNo, number: p?.number, count: 0 }
       u.count += 1
       users.set(r.uid, u)
     }
-    const list = [...users.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    // 반, 번호 순서 (반·번호가 없는 학생은 맨 뒤에 이름 순서)
+    const list = [...users.values()].sort(compareStudents)
     els.userList.replaceChildren(
       ...list.map((u) =>
         checkItem({
           value: u.uid,
           checked: !excludedUsers.has(u.uid),
-          label: [el('strong', '', u.name), el('small', '', u.email)],
+          label: [el('strong', '', u.label), el('small', '', u.email)],
           meta: `${u.count}건`,
           onChange: (checked) => {
             if (checked) excludedUsers.delete(u.uid)
             else excludedUsers.add(u.uid)
+            renderUsers()
             renderRecords()
           },
         }),
       ),
     )
     els.userEmpty.hidden = list.length > 0
-    els.userEmpty.textContent = selectedDates.size ? '선택한 날짜에 기록이 있는 학생이 없어요.' : '날짜를 선택하면 학생이 표시돼요.'
+    const chosen = list.filter((u) => !excludedUsers.has(u.uid)).length
+    els.usersSummary.textContent = !list.length
+      ? ''
+      : chosen === list.length
+        ? `전체 ${list.length}명 선택됨`
+        : `${list.length}명 중 ${chosen}명 선택됨`
+    els.userEmpty.textContent = !selectedDates.size
+      ? '날짜를 선택하면 학생이 표시돼요.'
+      : excludedClasses.size
+        ? '선택한 날짜·반에 기록이 있는 학생이 없어요.'
+        : '선택한 날짜에 기록이 있는 학생이 없어요.'
   }
 
   // ---------- records ----------
@@ -407,17 +486,49 @@ export function setupTeacherDashboard() {
     return el('article', 'record', '', el('header', 'record__head', '', toggle, del), body)
   }
 
+  // ---------- sort (one select per tab) ----------
+
+  const sortModes = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(SORT_KEY)) ?? {}
+    } catch {
+      return {}
+    }
+  })()
+
+  function sortRecords(list, mode) {
+    const byDate = (a, b) => b.createdAt.localeCompare(a.createdAt)
+    if (mode === 'oldest') return [...list].sort((a, b) => byDate(b, a))
+    if (mode === 'class') {
+      const who = (r) => ({ ...profiles.get(r.uid), name: userName(r) })
+      return [...list].sort((a, b) => compareStudents(who(a), who(b)) || byDate(a, b))
+    }
+    return [...list].sort(byDate)
+  }
+
+  for (const step of STEPS) {
+    const select = document.createElement('select')
+    select.className = 'record-sort__select'
+    select.append(...SORTS.map(([value, label]) => Object.assign(document.createElement('option'), { value, textContent: label })))
+    select.value = SORTS.some(([value]) => value === sortModes[step.key]) ? sortModes[step.key] : 'newest'
+    select.addEventListener('change', () => {
+      sortModes[step.key] = select.value
+      localStorage.setItem(SORT_KEY, JSON.stringify(sortModes))
+      renderRecords()
+    })
+    const label = el('label', 'record-sort', '', el('span', '', '정렬'), select)
+    document.querySelector(`#list-${step.key}`).before(label)
+  }
+
   function renderRecords() {
     const students = new Set()
     for (const step of STEPS) {
-      const list = records[step.collection].filter(visible)
+      const list = sortRecords(records[step.collection].filter(visible), sortModes[step.key] ?? 'newest')
       list.forEach((r) => students.add(r.uid))
       document.querySelector(`#list-${step.key}`).replaceChildren(...list.map((r) => recordCard(r, step)))
       document.querySelector(`#empty-${step.key}`).hidden = list.length > 0
       document.querySelector(`#count-${step.key}`).textContent = String(list.length)
-      els.stats[step.key].textContent = String(list.length)
     }
-    els.stats.students.textContent = String(students.size)
 
     const dates = [...selectedDates].sort().reverse()
     els.summary.textContent = dates.length
@@ -425,20 +536,59 @@ export function setupTeacherDashboard() {
       : '왼쪽에서 날짜를 선택해 주세요.'
   }
 
+  // ---------- 06 학생 정보 ----------
+
+  const studentTable = setupStudentTable()
+  let recordsLoaded = false
+
+  /** Everyone with a profile or a record: [{ uid, email, name, classNo, number, hasProfile }] */
+  function renderStudentTable() {
+    const list = new Map()
+    for (const r of allRecords()) {
+      if (!list.has(r.uid)) list.set(r.uid, { uid: r.uid, email: r.email ?? '', name: r.name ?? '', hasProfile: false })
+    }
+    for (const [uid, p] of profiles) {
+      list.set(uid, { uid, email: p.email || list.get(uid)?.email || '', name: p.name, classNo: p.classNo, number: p.number, hasProfile: true })
+    }
+    studentTable.update([...list.values()])
+  }
+
   function renderAll() {
     renderDates()
+    renderClasses()
     renderUsers()
     renderRecords()
+    renderStudentTable()
   }
 
   // ---------- bulk buttons ----------
 
   document.querySelector('#dates-all').addEventListener('click', () => {
-    selectedDates = new Set(allRecords().map((r) => dateKey(r.createdAt)))
+    allDates = true
     renderAll()
   })
   document.querySelector('#dates-none').addEventListener('click', () => {
+    allDates = false
     selectedDates = new Set()
+    renderAll()
+  })
+
+  // 날짜 · 반 · 학생 lists are folded by default; the summary line ("전체 4일 선택됨") stays visible
+  for (const key of ['dates', 'classes', 'users']) {
+    const toggle = document.querySelector(`#${key}-toggle`)
+    const body = document.querySelector(`#${key}-body`)
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true'
+      toggle.setAttribute('aria-expanded', String(open))
+      body.hidden = !open
+    })
+  }
+  document.querySelector('#classes-all').addEventListener('click', () => {
+    excludedClasses.clear()
+    renderAll()
+  })
+  document.querySelector('#classes-none').addEventListener('click', () => {
+    for (const r of allRecords()) excludedClasses.add(classKey(r.uid))
     renderAll()
   })
   document.querySelector('#users-all').addEventListener('click', () => {
@@ -455,9 +605,20 @@ export function setupTeacherDashboard() {
   // ---------- data ----------
 
   els.summary.textContent = '기록을 불러오고 있어요…'
+  subscribeProfiles(
+    (next) => {
+      profiles = next
+      if (recordsLoaded) renderAll()
+    },
+    (error) => {
+      console.error('users', error)
+      showToast(`학생 정보(반·번호)를 불러오지 못했어요. ${storeErrorMessage(error)}`, 9000)
+    },
+  )
   subscribeAllRecords(
     (next) => {
       records = next
+      recordsLoaded = true
       renderAll()
     },
     (error, name) => {

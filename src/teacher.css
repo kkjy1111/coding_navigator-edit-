@@ -14,8 +14,18 @@
   min-width: 0;
 }
 
+/* a short title: "학생들의 학습 현황" + the filter summary */
+.teacher-main .app-intro h1 {
+  margin-top: 0;
+  font-size: 20px;
+}
+
+.teacher-main .tabs {
+  margin-top: 14px;
+}
+
 .filter-summary {
-  margin-top: 6px;
+  margin-top: 2px;
   color: var(--muted);
   font-size: 14px;
 }
@@ -67,11 +77,11 @@
 
 .sidebar__toggle:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .sidebar__toggle:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline: 3px solid rgba(143, 128, 242, 0.45);
   outline-offset: 2px;
 }
 
@@ -176,7 +186,7 @@
 
 .link-button:hover {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .check-list {
@@ -300,7 +310,7 @@
 }
 
 .record__toggle:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline: 3px solid rgba(143, 128, 242, 0.45);
   outline-offset: -3px;
 }
 
@@ -564,7 +574,7 @@
   padding: 0 5px;
   border-radius: 5px;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
   font-family: var(--mono);
   font-size: 0.92em;
 }
@@ -730,4 +740,221 @@
   .record__body {
     padding-left: 18px;
   }
+}
+
+/* ---------- 06 학생 정보 (src/teacher-students.js) ---------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.student-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.student-tools__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.student-tools__select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+}
+
+.student-tools__summary {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.student-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.student-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.student-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg, #f8fafc);
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.student-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.student-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.student-row--dirty td {
+  background: var(--primary-soft);
+}
+
+.student-input {
+  width: 100%;
+  min-width: 110px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+}
+
+.student-input--num {
+  width: 64px;
+  min-width: 0;
+  text-align: center;
+}
+
+.student-input:focus {
+  border-color: var(--primary);
+  outline: 2px solid rgba(143, 128, 242, 0.3);
+}
+
+.student-email {
+  color: var(--muted);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.student-missing {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.student-table th:nth-child(1),
+.student-table th:nth-child(2) {
+  width: 88px;
+}
+
+.student-table th:nth-child(3) {
+  width: 32%;
+}
+
+.student-table th:last-child {
+  width: 150px;
+}
+
+.student-actions {
+  white-space: nowrap;
+}
+
+.student-delete {
+  margin-left: 6px;
+  border: 1px solid #fecaca;
+  background: #ffffff;
+  color: #dc2626;
+}
+
+.student-delete:not(:disabled):hover {
+  background: #fef2f2;
+}
+
+#panel-students .panel__head {
+  margin-bottom: 14px;
+}
+
+/* the "로그인 계정은 Firebase에 남아 있어요" note under the 학생 정보 heading */
+#panel-students .panel__head .student-note {
+  color: #b45309;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* "정렬: 날짜 최신순 / 날짜 오래된순 / 반·번호순" above each tab's records */
+.record-sort {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.record-sort__select {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* 날짜 heading folds / unfolds the date list */
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter-toggle__chevron {
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.filter-toggle[aria-expanded='true'] .filter-toggle__chevron {
+  transform: rotate(45deg);
+}
+
+.filter-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.filter-body {
+  display: grid;
+  gap: 8px;
+}
+
+.filter-body[hidden] {
+  display: none;
 }

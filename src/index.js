@@ -15,6 +15,7 @@ import {
   watchUser,
 } from './auth.js'
 import { firebaseReady } from './firebaseConfig.js'
+import { saveMyProfile } from './store.js'
 
 // ---------- view switching (home / features) ----------
 // Uses the URL hash so the browser back button also works.
@@ -60,11 +61,22 @@ function showLoginError(message) {
   login.error.hidden = !message
 }
 
+// Sent back here from a page that needs a login (/?login=required, see requireLogin in auth.js).
+const loginRequired = new URLSearchParams(location.search).get('login') === 'required'
+
 function renderUser(user) {
   login.checking.hidden = true
   login.panel.hidden = Boolean(user)
   login.userPanel.hidden = !user
-  if (!user) return
+  if (!user) {
+    if (loginRequired && firebaseReady && !login.error.textContent) showLoginError('먼저 로그인해 주세요.')
+    return
+  }
+  // Logged in: the notice no longer applies, and a refresh must not bring it back.
+  if (loginRequired) {
+    showLoginError('')
+    history.replaceState(null, '', location.pathname + location.hash)
+  }
 
   const name = user.displayName || user.email?.split('@')[0] || '사용자'
   login.name.textContent = name
@@ -102,6 +114,8 @@ login.button.addEventListener('click', async () => {
 const email = {
   tabs: document.querySelectorAll('.auth-tab'),
   form: document.querySelector('#email-form'),
+  classNo: document.querySelector('#email-class'),
+  number: document.querySelector('#email-number'),
   name: document.querySelector('#email-name'),
   address: document.querySelector('#email-address'),
   password: document.querySelector('#email-password'),
@@ -123,9 +137,23 @@ function setMode(next) {
 
 for (const tab of email.tabs) tab.addEventListener('click', () => setMode(tab.dataset.mode))
 
+// 반 1~7, 번호 1~34 (also checked by firestore.rules)
+const CLASS_MAX = 7
+const NUMBER_MAX = 34
+
+/** "3" -> 3; empty, not a number or outside 1~max -> null */
+function smallNumber(input, max) {
+  const text = input.value.trim()
+  return /^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= max ? Number(text) : null
+}
+
 /** What is wrong with the form, or '' when it can be sent. */
 function formProblem() {
-  if (mode === 'signup' && !email.name.value.trim()) return '이름을 입력해 주세요.'
+  if (mode === 'signup') {
+    if (smallNumber(email.classNo, CLASS_MAX) === null) return `반은 1~${CLASS_MAX}까지의 숫자를 입력해 주세요.`
+    if (smallNumber(email.number, NUMBER_MAX) === null) return `번호는 1~${NUMBER_MAX}까지의 숫자를 입력해 주세요.`
+    if (!email.name.value.trim()) return '이름을 입력해 주세요.'
+  }
   if (!email.address.value.trim()) return '이메일을 입력해 주세요.'
   if (!email.password.value) return '비밀번호를 입력해 주세요.'
   if (mode === 'signup') {
@@ -148,6 +176,12 @@ email.form.addEventListener('submit', async (event) => {
   try {
     if (mode === 'signup') {
       const user = await signUpWithEmail({ name: email.name.value, email: email.address.value, password: email.password.value })
+      try {
+        // 반·번호·이름 for the teacher (users/{uid}); the teacher can fix them later
+        await saveMyProfile({ classNo: smallNumber(email.classNo, CLASS_MAX), number: smallNumber(email.number, NUMBER_MAX), name: email.name.value })
+      } catch (error) {
+        console.warn('Could not save the class and number:', error)
+      }
       renderUser(user) // shows the name saved just now
       showToast(`${user.displayName || '새 친구'}님, 가입을 환영해요!`)
     } else {
@@ -194,7 +228,4 @@ login.logout.addEventListener('click', async () => {
 })
 
 if (!firebaseReady) showLoginError(FIREBASE_MISSING_MESSAGE)
-if (new URLSearchParams(location.search).get('login') === 'required' && firebaseReady) {
-  showLoginError('먼저 로그인해 주세요.')
-}
 watchUser(renderUser)

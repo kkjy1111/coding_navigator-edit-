@@ -24,6 +24,24 @@ const PET_GIFTS = {
   loop: { todo: '쳇바퀴가 생겨요', done: '쳇바퀴가 생겼어요.' },
   list: { todo: '햄스터가 해바라기씨를 줄줄이 모아요', done: '해바라기씨를 줄줄이 모았어요.' },
 }
+/** Copy text to the clipboard (with a fallback for browsers that block the clipboard API). */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const box = el('textarea')
+    box.value = text
+    box.setAttribute('readonly', '')
+    box.style.cssText = 'position:fixed;top:-1000px;opacity:0'
+    document.body.append(box)
+    box.select()
+    const ok = document.execCommand('copy')
+    box.remove()
+    return ok
+  }
+}
+
 const problemId = (concept, index) => `${concept.id}-${index + 1}`
 
 /**
@@ -45,6 +63,7 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
     petHint: document.querySelector('#pr-pet-hint'),
     list: document.querySelector('#pr-list'),
     empty: document.querySelector('#pr-empty'),
+    nav: document.querySelector('#pr-nav'),
   }
   let conceptIndex = 0
   let levelId = 'all'
@@ -184,6 +203,17 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
     label.htmlFor = code.id
     const check = el('button', 'button button--primary button--small', '정답 확인')
     check.type = 'button'
+    // copies everything in the answer box (e.g. to paste it into Colab)
+    const copy = el('button', 'button button--outline button--small answer__copy', '📋 코드 전체 복사')
+    copy.type = 'button'
+    const syncCopy = () => (copy.disabled = !code.value.trim())
+    syncCopy()
+    code.addEventListener('input', syncCopy)
+    copy.addEventListener('click', async () => {
+      const ok = await copyText(code.value)
+      copy.textContent = ok ? '✓ 복사했어요' : '복사하지 못했어요'
+      setTimeout(() => (copy.textContent = '📋 코드 전체 복사'), 1600)
+    })
     const result = el('div', 'answer__result')
     result.setAttribute('aria-live', 'polite')
     let hint = hintBox(problem, Boolean(state.tried || state.solved))
@@ -212,7 +242,7 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
         example('출력 예시', problem.output),
       ),
       hint,
-      el('div', 'answer', '', label, el('div', 'code-editor', '', gutter, code), el('div', 'answer__actions', '', check), result, solutions),
+      el('div', 'answer', '', label, el('div', 'code-editor', '', gutter, code), el('div', 'answer__actions', '', copy, check), result, solutions),
     )
     card.dataset.solved = String(Boolean(state.solved))
 
@@ -336,6 +366,40 @@ export function setupPractice({ uid, loadSolved, saveSolved }) {
       .filter(Boolean)
     els.list.replaceChildren(...cards)
     els.empty.hidden = cards.length > 0
+    renderNav()
+  }
+
+  /** Buttons under the problems: go to the previous / next concept. */
+  function renderNav() {
+    const go = (index, className, text) => {
+      const button = el('button', `concept-nav__button ${className}`, '')
+      button.type = 'button'
+      button.append(...text)
+      button.addEventListener('click', () => {
+        conceptIndex = index
+        renderPickers()
+        renderList()
+        // back to the top of the new concept's problems
+        document.querySelector('.practice-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+      return button
+    }
+    const prev = CONCEPTS[conceptIndex - 1]
+    const next = CONCEPTS[conceptIndex + 1]
+    els.nav.replaceChildren(
+      prev
+        ? go(conceptIndex - 1, 'concept-nav__button--prev', [
+            el('small', '', '← 이전 개념'),
+            el('strong', '', `${conceptIndex}. ${prev.title}`),
+          ])
+        : el('span'),
+      next
+        ? go(conceptIndex + 1, 'concept-nav__button--next', [
+            el('small', '', '다음 개념 →'),
+            el('strong', '', `${conceptIndex + 2}. ${next.title}`),
+          ])
+        : el('span', 'concept-nav__end', '🎉 마지막 개념이에요!'),
+    )
   }
 
   // Re-rendering replaces the buttons, so put the focus back on the one that was pressed.

@@ -145,7 +145,7 @@
 
 .auth-tab:focus-visible,
 .email-form__reset:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline: 3px solid rgba(143, 128, 242, 0.45);
   outline-offset: 2px;
 }
 
@@ -163,6 +163,17 @@
   color: var(--text-2);
 }
 
+/* 반 + 번호 side by side (회원가입) */
+.email-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.email-form__row[hidden] {
+  display: none;
+}
+
 .email-form__input {
   width: 100%;
   padding: 10px 12px;
@@ -178,7 +189,7 @@
 .email-form__input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  box-shadow: 0 0 0 3px rgba(143, 128, 242, 0.15);
 }
 
 .email-form__submit {
@@ -199,7 +210,7 @@
 }
 
 .email-form__reset:hover {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .start-card__note {
@@ -291,7 +302,7 @@
 }
 
 .role-link:hover .role-link__arrow {
-  color: var(--primary);
+  color: var(--primary-text);
   transform: translateX(3px);
 }
 
@@ -473,7 +484,7 @@
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
   font-family: var(--mono);
   font-size: 13px;
 }
@@ -486,7 +497,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   font-size: 13px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .floating-tag--1 {
@@ -528,6 +539,17 @@
   color: var(--muted);
 }
 
+/* 기능 소개: the intro sentence on one line where the screen is wide enough */
+#view-features .section__head {
+  max-width: none;
+}
+
+@media (min-width: 1160px) {
+  #view-features .section__head p:last-child {
+    white-space: nowrap;
+  }
+}
+
 /* ---------- features ---------- */
 
 /* six cards (three steps, two tools, teacher): 3 x 2 */
@@ -562,7 +584,7 @@
   margin-bottom: 6px;
   border-radius: 13px;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .feature-card__icon svg {

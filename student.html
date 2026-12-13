@@ -12,7 +12,7 @@
         <a class="brand" href="/">
           <img class="brand__mark" src="/favicon.svg" alt="" width="32" height="32" />
           <span class="brand__name">코드길라잡이</span>
-          <span class="brand__tag">학생</span>
+          <span class="eyebrow brand__space"><span class="mono">&gt;_</span> 학생 학습 공간</span>
         </a>
         <div class="user-chip">
           <span id="user-avatar" class="user-chip__avatar" aria-hidden="true"></span>
@@ -30,12 +30,12 @@
     <!-- Tabs on the left edge: each opens a drawer on top of the current screen (src/helper.js) -->
     <div id="side-tabs" class="side-tabs">
     <button id="helper-tab" class="side-tab" type="button" aria-expanded="false" aria-controls="panel-feedback">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><!-- ?! --><path d="M3.6 8.2a4.4 4.4 0 1 1 6.5 3.9c-1.3.7-2 1.5-2 2.9v.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /><circle cx="8.1" cy="20" r="1.8" /><rect x="16.2" y="3.4" width="3.2" height="12.2" rx="1.6" /><circle cx="17.8" cy="20" r="1.8" /></svg>
       <span id="helper-tab-label">오류 도우미</span>
     </button>
     <button id="colab-tab" class="side-tab side-tab--sky" type="button" aria-expanded="false" aria-controls="colab-drawer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM9.4 17.6 6.8 15l2.6-2.6 1.1 1.1L8.9 15l1.6 1.6-1.1 1zm5.2 0-1.1-1 1.6-1.6-1.6-1.5 1.1-1.1 2.6 2.6-2.6 2.6z" /></svg>
-      <span id="colab-tab-label">Colab 작성</span>
+      <span id="colab-tab-label">코드 작성 파일</span>
     </button>
     </div>
 
@@ -43,7 +43,6 @@
       <!-- Title + AI connection status on one line -->
       <div class="student-top">
         <div class="app-intro student-top__intro">
-          <p class="eyebrow"><span class="mono">&gt;_</span> 학생 학습 공간</p>
           <h1>오늘은 무엇을 해결해 볼까요?</h1>
         </div>
 
@@ -75,15 +74,19 @@
         <div class="practice-top">
         <div class="practice-top__main">
         <div class="panel__head">
-          <h2>개념별 문제풀기</h2>
-          <p>개념을 고르고 난이도 하 → 중 → 상 순서로 풀어 보세요. 문제마다 정답 코드를 쓰고 '정답 확인'을 누르면 맞았는지 알려 줘요. 변수 이름이나 띄어쓰기는 달라도 괜찮아요.</p>
-          <p class="quota-note">
-            <span>풀다가 오류가 나면 화면 왼쪽의 '오류 도우미'를 눌러 힌트를 받을 수 있어요.</span>
+          <div class="practice-title">
+            <h2>개념별 문제풀기</h2>
             <span id="pr-total" class="quota-pill">전체 0 / 30 문제 완료</span>
-          </p>
+          </div>
+          <ol class="colab-step__how step-how">
+            <li>개념별 문제를 확인하여 푼다.(최소 한 번 이상 시도해봐야 힌트 제공)</li>
+            <li>문제의 <strong>정답 코드</strong>를 <span class="mini-side-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM9.4 17.6 6.8 15l2.6-2.6 1.1 1.1L8.9 15l1.6 1.6-1.1 1zm5.2 0-1.1-1 1.6-1.6-1.6-1.5 1.1-1.1 2.6 2.6-2.6 2.6z" /></svg>코드 작성 파일</span>에서 생성한 <strong>Colab 파일</strong>에 입력한 후 <strong>실행</strong>한다.</li>
+            <li><strong>Colab의 실행 결과</strong>가 웹사이트의 <strong>출력 예시</strong>와 같으면 Colab에 작성한 코드를 웹사이트 <strong>정답 코드</strong> 입력 칸에 <strong>복사</strong>해 <strong>붙여넣는다</strong>.</li>
+            <li><span class="mini-button mini-button--dark">정답 확인</span> 버튼을 클릭한다.</li>
+            <li>정답이 아니라면 제시된 힌트를 참고하여 다시 풀어본다.</li>
+            <li class="step-how__note">※ 출력 예시와 동일하게 출력되는지 실행 결과를 꼼꼼하게 확인할 것</li>
+          </ol>
         </div>
-
-        <div id="pr-concepts" class="concept-tabs" role="group" aria-label="개념 선택"></div>
         </div>
 
         <!-- Reward picture: finishing every problem of a concept gives the hamster that concept's gift (src/practice.js) -->
@@ -102,7 +105,7 @@
             <g class="pet__confetti" aria-hidden="true">
               <circle cx="16" cy="60" r="5" fill="#f59e0b" />
               <circle cx="226" cy="120" r="4.5" fill="#ef4444" />
-              <rect x="8" y="150" width="9" height="9" rx="2" fill="#4f46e5" transform="rotate(-18 12 154)" />
+              <rect x="8" y="150" width="9" height="9" rx="2" fill="#8f80f2" transform="rotate(-18 12 154)" />
               <rect x="218" y="176" width="9" height="9" rx="2" fill="#10b981" transform="rotate(22 222 180)" />
               <path d="m34 14 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z" fill="#facc15" />
               <path d="m22 222 2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#f472b6" />
@@ -172,6 +175,9 @@
         </figure>
         </div>
 
+        <!-- below the intro and the hamster: the concept buttons, full width -->
+        <div id="pr-concepts" class="concept-tabs" role="group" aria-label="개념 선택"></div>
+
         <div class="practice-head">
           <div class="practice-head__text">
             <div class="practice-head__title">
@@ -185,6 +191,8 @@
 
         <ol id="pr-list" class="problem-list" aria-live="polite"></ol>
         <p id="pr-empty" class="empty-text" hidden>이 난이도의 문제가 없어요. 다른 난이도를 골라 보세요.</p>
+        <!-- previous / next concept (src/practice.js renderNav) -->
+        <nav id="pr-nav" class="concept-nav" aria-label="개념 이동"></nav>
       </section>
 
       <!-- 오류 도우미 (error feedback): a drawer on the left, opened by #helper-tab -->
@@ -250,24 +258,17 @@
         </div>
       </section>
 
-      <!-- Colab에서 코드 작성하기: a drawer on the left, opened by #colab-tab (src/helper.js).
+      <!-- 코드를 작성할 Colab 파일 만들기: a drawer on the left, opened by #colab-tab (src/helper.js).
            Makes "[프로젝트 이름]_학번이름" in the student's own Google Drive (src/colab-step.js). -->
       <section class="panel helper-drawer helper-drawer--colab" id="colab-drawer" role="region" aria-labelledby="cb-heading" hidden>
         <button id="colab-close" class="button button--small button--outline helper-close" type="button">닫기 ✕</button>
         <div class="colab-card">
-          <h3 id="cb-heading" class="colab-card__title">Colab에서 코드 작성하기</h3>
-          <p class="colab-card__hint">처음 '새 Colab 파일 만들기'를 누르면 구글이 '이 사이트가 만든 드라이브 파일 사용'을 허용할지 물어보고, 허용하면 내 구글 드라이브에 파일이 만들어져요.</p>
+          <h3 id="cb-heading" class="colab-card__title">코드를 작성할 Colab 파일 만들기</h3>
 
           <!-- 1. a file for 01 문제풀기: [문제풀기]_학번이름.ipynb -->
           <section class="colab-step" aria-labelledby="cb1-heading">
             <h4 id="cb1-heading" class="colab-step__head"><span class="colab-step__num">1</span><span class="colab-step__label">문제풀기 단계</span></h4>
             <p class="colab-step__desc">문제풀기 코드를 작성할 파일이에요. 파일 이름은 <mark class="highlight"><strong>[문제풀기]</strong></mark>와 아래에서 작성한 <mark class="highlight"><strong>학번·이름</strong></mark>으로 정해져요.</p>
-            <ol class="colab-step__how">
-              <li><span class="mini-tab mini-tab--active"><span class="mini-tab__num">01</span>문제풀기</span> 단계에서 문제를 확인한다.</li>
-              <li>문제의 정답 코드를 여기서 연 Colab 파일에 입력한 후 실행한다.</li>
-              <li>Colab의 실행 결과가 웹사이트의 출력 예시와 같으면 Colab에 작성한 코드를 웹사이트 정답 코드 입력 칸에 복사해 붙여넣는다.</li>
-              <li><span class="mini-button mini-button--dark">정답 확인</span> 버튼을 클릭한다.</li>
-            </ol>
             <div class="plan-field">
               <label class="plan-field__label" for="cb-who">학번과 이름</label>
               <input id="cb-who" class="plan-input" type="text" maxlength="30" autocomplete="off" placeholder="예) 10203홍길동" />
@@ -279,26 +280,20 @@
               </span>
               <button id="cb1-copy" class="button button--small button--sky-outline" type="button">이름 복사</button>
             </div>
-            <button id="cb1-create" class="button button--sky-outline" type="button" disabled>이 이름으로 새 Colab 파일 만들기</button>
-            <p id="cb1-note" class="form-note"></p>
-            <div id="cb1-made" class="file-info" hidden>
-              <span class="file-info__text">
-                <strong id="cb1-made-name"></strong>
-                <small>내 구글 드라이브에 만든 파일이에요.</small>
-              </span>
-              <a id="cb1-open" class="button button--small button--sky-outline" target="_blank" rel="noopener noreferrer">Colab에서 열기 ↗</a>
-            </div>
-            <div id="cb1-fallback" class="colab-fallback" hidden>
+            <div class="colab-fallback">
               <a id="cb1-blank" class="colab-fallback__open" target="_blank" rel="noopener noreferrer">새 Colab 파일 열기 ↗</a>
-              <ol class="colab-fallback__steps">
-                <li>위의 버튼을 눌러 새 Colab 파일을 열기</li>
-                <li>구글 로그인 창이 뜨면 구글 로그인 하기</li>
-                <li>Colab 파일 왼쪽 상단의 파일 이름 칸을 눌러 위에서 복사한 이름으로 바꾸기</li>
-              </ol>
-              <figure class="colab-fallback__example">
-                <img src="/colab-rename-example.png" width="618" height="141" alt="Colab 화면 왼쪽 위, 드라이브 아이콘 오른쪽에 파일 이름 칸이 있는 모습" />
-                <figcaption>▲ 이 파일 이름 칸을 누르고, 복사한 이름을 붙여넣은 뒤 Enter 키를 눌러요. 파일 끝의 이름은 <code>.ipynb</code>가 되도록 파일 이름을 만들어요.</figcaption>
-              </figure>
+              <details class="colab-fallback__more">
+                <summary>파일 이름 바꾸는 방법 보기</summary>
+                <ol class="colab-fallback__steps">
+                  <li>위의 버튼을 눌러 새 Colab 파일을 열기</li>
+                  <li>구글 로그인 창이 뜨면 구글 로그인 하기</li>
+                  <li>Colab 파일 왼쪽 상단의 파일 이름 칸을 눌러 위에서 복사한 이름으로 바꾸기</li>
+                </ol>
+                <figure class="colab-fallback__example">
+                  <img src="/colab-rename-example.png" width="618" height="141" alt="Colab 화면 왼쪽 위, 드라이브 아이콘 오른쪽에 파일 이름 칸이 있는 모습" />
+                  <figcaption>▲ 이 파일 이름 칸을 누르고, 복사한 이름을 붙여넣은 뒤 Enter 키를 눌러요. 파일 끝의 이름은 <code>.ipynb</code>가 되도록 파일 이름을 만들어요.</figcaption>
+                </figure>
+              </details>
             </div>
           </section>
 
@@ -306,13 +301,6 @@
           <section class="colab-step" aria-labelledby="cb2-heading">
             <h4 id="cb2-heading" class="colab-step__head colab-step__head--project"><span class="colab-step__num">2</span><span class="colab-step__label">프로젝트 제작 단계</span></h4>
             <p class="colab-step__desc">프로젝트 코드를 작성할 파일이에요. 파일 이름은 아래에서 작성한 <mark class="highlight"><strong>프로젝트 제목</strong></mark>과 1번에서 작성한 <mark class="highlight"><strong>학번·이름</strong></mark>으로 정해져요.</p>
-            <ol class="colab-step__how">
-              <li><span class="mini-tab"><span class="mini-tab__num">02</span>프로젝트 가이드</span> 단계에서 프로젝트 계획서를 작성한다.</li>
-              <li><span class="mini-button mini-button--sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v2H3V5zm0 6h12v2H3v-2zm0 6h8v2H3v-2zm14.5-6.5L21 14l-3.5 3.5-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4z" /></svg>코드 가이드라인 만들기</span> 버튼을 누른다.</li>
-              <li>길라잡이의 안내를 통해 단계별로 해야 할 일을 확인한다.</li>
-              <li>여기에서 연 Colab 파일에 단계별 코드를 작성한다.</li>
-              <li><span class="mini-tab"><span class="mini-tab__num">03</span>프로젝트 제출</span> 단계에서 Colab 파일을 제출한다.</li>
-            </ol>
             <div class="plan-field">
               <label class="plan-field__label" for="cb-title">프로젝트 제목</label>
               <input id="cb-title" class="plan-input" type="text" maxlength="60" autocomplete="off" placeholder="예) 오늘 뭐 먹지? 급식 추천 프로그램" />
@@ -324,26 +312,20 @@
               </span>
               <button id="cb2-copy" class="button button--small button--sky-outline" type="button">이름 복사</button>
             </div>
-            <button id="cb2-create" class="button button--sky-outline" type="button" disabled>이 이름으로 새 Colab 파일 만들기</button>
-            <p id="cb2-note" class="form-note"></p>
-            <div id="cb2-made" class="file-info" hidden>
-              <span class="file-info__text">
-                <strong id="cb2-made-name"></strong>
-                <small>내 구글 드라이브에 만든 파일이에요.</small>
-              </span>
-              <a id="cb2-open" class="button button--small button--sky-outline" target="_blank" rel="noopener noreferrer">Colab에서 열기 ↗</a>
-            </div>
-            <div id="cb2-fallback" class="colab-fallback" hidden>
+            <div class="colab-fallback">
               <a id="cb2-blank" class="colab-fallback__open" target="_blank" rel="noopener noreferrer">새 Colab 파일 열기 ↗</a>
-              <ol class="colab-fallback__steps">
-                <li>위의 버튼을 눌러 새 Colab 파일을 열기</li>
-                <li>구글 로그인 창이 뜨면 구글 로그인 하기</li>
-                <li>Colab 파일 왼쪽 상단의 파일 이름 칸을 눌러 위에서 복사한 이름으로 바꾸기</li>
-              </ol>
-              <figure class="colab-fallback__example">
-                <img src="/colab-rename-example.png" width="618" height="141" alt="Colab 화면 왼쪽 위, 드라이브 아이콘 오른쪽에 파일 이름 칸이 있는 모습" />
-                <figcaption>▲ 이 파일 이름 칸을 누르고, 복사한 이름을 붙여넣은 뒤 Enter 키를 눌러요. 파일 끝의 이름은 <code>.ipynb</code>가 되도록 파일 이름을 만들어요.</figcaption>
-              </figure>
+              <details class="colab-fallback__more">
+                <summary>파일 이름 바꾸는 방법 보기</summary>
+                <ol class="colab-fallback__steps">
+                  <li>위의 버튼을 눌러 새 Colab 파일을 열기</li>
+                  <li>구글 로그인 창이 뜨면 구글 로그인 하기</li>
+                  <li>Colab 파일 왼쪽 상단의 파일 이름 칸을 눌러 위에서 복사한 이름으로 바꾸기</li>
+                </ol>
+                <figure class="colab-fallback__example">
+                  <img src="/colab-rename-example.png" width="618" height="141" alt="Colab 화면 왼쪽 위, 드라이브 아이콘 오른쪽에 파일 이름 칸이 있는 모습" />
+                  <figcaption>▲ 이 파일 이름 칸을 누르고, 복사한 이름을 붙여넣은 뒤 Enter 키를 눌러요. 파일 끝의 이름은 <code>.ipynb</code>가 되도록 파일 이름을 만들어요.</figcaption>
+                </figure>
+              </details>
             </div>
           </section>
         </div>
@@ -401,8 +383,14 @@
       <!-- 02. Project guide -->
       <section class="panel panel--project" role="tabpanel" id="panel-project" aria-labelledby="tab-project" hidden>
         <div class="panel__head">
-          <h2>내 프로젝트 계획서</h2>
-          <p>만들고 싶은 프로그램을 차근차근 적어 주면, 길라잡이가 어떤 순서로 만들면 좋을지 안내해 줘요.<br />코드는 프로젝트 가이드를 참고하여 직접 colab 파일에 작성해요!</p>
+          <h2><mark class="title-mark">나만의 프로그램 만들기</mark> 프로젝트 계획서를 작성하여 코드 완성하기</h2>
+          <ol class="colab-step__how colab-step__how--project step-how">
+            <li>빈칸을 입력하며 프로젝트 계획서를 작성한다.</li>
+            <li><span class="mini-button mini-button--sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v2H3V5zm0 6h12v2H3v-2zm0 6h8v2H3v-2zm14.5-6.5L21 14l-3.5 3.5-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4z" /></svg>코드 가이드라인 만들기</span> 버튼을 누른다.</li>
+            <li><strong>길라잡이의 안내</strong>를 통해 <strong>단계별</strong>로 해야 할 일을 확인한다.</li>
+            <li><span class="mini-side-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM9.4 17.6 6.8 15l2.6-2.6 1.1 1.1L8.9 15l1.6 1.6-1.1 1zm5.2 0-1.1-1 1.6-1.6-1.6-1.5 1.1-1.1 2.6 2.6-2.6 2.6z" /></svg>코드 작성 파일</span>에서 <strong>생성한 Colab 파일</strong>에 <strong>단계별 코드</strong>를 작성한다.</li>
+            <li><span class="mini-tab"><span class="mini-tab__num">03</span>프로젝트 제출</span> 단계에서 <strong>Colab 파일</strong>을 <strong>제출</strong>하고 <strong>발표 자료</strong>를 확인한다.</li>
+          </ol>
         </div>
 
         <div class="project-layout">
@@ -430,7 +418,7 @@
             </div>
 
             <div class="plan-field">
-              <label class="plan-field__label" for="pj-variables">④ 필요한 변수와 자료형 <span class="plan-field__hint">이름 – 어떤 값인지 (리스트도 여기에)</span></label>
+              <label class="plan-field__label" for="pj-variables">④ 필요한 변수와 자료형 <span class="plan-field__hint">변수 이름 - 자료형 (어떤 값이 저장될 수 있는지 설명)</span></label>
               <textarea id="pj-variables" class="plan-input" rows="3" maxlength="600" placeholder="예) mood – 문자열 (사용자가 입력한 기분)&#10;happy_menu – 리스트 (기분별 메뉴 모음)"></textarea>
             </div>
 
@@ -508,8 +496,8 @@
       <!-- 03. Project submission (slides are built by src/slides.js) -->
       <section class="panel" role="tabpanel" id="panel-submit" aria-labelledby="tab-submit" hidden>
         <div class="panel__head">
-          <h2>프로젝트 제출</h2>
-          <p>Colab에서 코드를 완성해 파일(.ipynb)을 올리면 '프로젝트 가이드'에서 쓴 계획서와 합쳐 발표 슬라이드가 만들어져요. 슬라이드를 확인한 뒤 선생님께 제출하세요.</p>
+          <h2><mark class="title-mark">나만의 프로그램 만들기</mark> 프로젝트 제출</h2>
+          <p>Colab에서 코드를 완성해 파일(.ipynb)을 올리면 '프로젝트 가이드'에서 쓴 계획서와 합쳐 발표 슬라이드가 만들어져요.</p>
         </div>
 
         <div class="split split--wide-right">

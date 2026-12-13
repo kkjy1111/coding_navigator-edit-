@@ -11,9 +11,11 @@
   --text-2: #334155;
   --muted: #64748b;
 
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-soft: #eef2ff;
+  /* pastel purple for buttons, tabs and borders; --primary-text keeps purple words readable on white */
+  --primary: #8f80f2;
+  --primary-hover: #7d6cea;
+  --primary-soft: #f2f0fe;
+  --primary-text: #5b4bc4;
   --accent: #10b981;
   --accent-soft: #ecfdf5;
   --danger: #ef4444;
@@ -105,7 +107,7 @@ textarea,
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .eyebrow .mono {
@@ -161,7 +163,22 @@ textarea,
   font-size: 12px;
   font-weight: 600;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
+}
+
+/* the page's name beside the logo (학생 학습 공간 / 교사 대시보드) */
+.brand__space {
+  margin-left: 4px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.site-header--dark .brand__space {
+  color: #d6d0fb;
+}
+
+.site-header--dark .brand__space .mono {
+  background: rgba(143, 128, 242, 0.22);
 }
 
 .site-header--dark .brand__tag {
@@ -182,11 +199,11 @@ textarea,
 }
 
 .site-nav a:not(.button):hover {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .site-nav a:not(.button)[aria-current='page'] {
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 700;
 }
 
@@ -210,7 +227,7 @@ textarea,
 .button:focus-visible,
 .role-link:focus-visible,
 .tab:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline: 3px solid rgba(143, 128, 242, 0.45);
   outline-offset: 2px;
 }
 
@@ -228,7 +245,7 @@ textarea,
 
 .button--outline:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .site-header--dark .button--outline {

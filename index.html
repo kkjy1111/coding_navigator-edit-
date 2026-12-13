@@ -59,6 +59,16 @@
                 <button class="auth-tab" type="button" data-mode="signup" aria-pressed="false">회원가입</button>
               </div>
               <form id="email-form" class="email-form" novalidate>
+                <div class="email-form__row" data-only="signup" hidden>
+                  <label class="email-form__field">
+                    <span>반</span>
+                    <input id="email-class" class="email-form__input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="예) 3" />
+                  </label>
+                  <label class="email-form__field">
+                    <span>번호</span>
+                    <input id="email-number" class="email-form__input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="예) 15" />
+                  </label>
+                </div>
                 <label class="email-form__field" data-only="signup" hidden>
                   <span>이름</span>
                   <input id="email-name" class="email-form__input" type="text" maxlength="30" autocomplete="name" placeholder="예) 홍길동" />
@@ -77,7 +87,7 @@
                 </label>
                 <button id="email-submit" class="button button--primary email-form__submit" type="submit">이메일로 로그인</button>
                 <button id="email-reset" class="link-button email-form__reset" type="button" data-only="login">비밀번호를 잊었어요</button>
-                <p class="start-card__note" data-only="signup" hidden>이름은 선생님이 기록을 확인할 때 보여요. 실제 이름을 써 주세요.</p>
+                <p class="start-card__note" data-only="signup" hidden>반·번호·이름은 선생님이 기록을 확인할 때 보여요. 정확하게 써 주세요.</p>
               </form>
               </div>
 
@@ -158,7 +168,7 @@
       <section id="view-features" class="section view" hidden>
         <div class="container">
           <header class="section__head">
-            <p class="eyebrow"><span class="mono">01</span> 기능 소개</p>
+            <p class="eyebrow">기능 소개</p>
             <h2>세 단계 학습과 두 가지 도우미</h2>
             <p>학생은 문제풀기, 프로젝트 가이드, 프로젝트 제출 세 단계를 따라 배우고, 막힐 때는 오류 도우미와 학습 분석의 도움을 받습니다. 교사는 학생의 학습 과정을 한눈에 확인합니다.</p>
           </header>

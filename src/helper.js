@@ -1,6 +1,6 @@
 // Two tools of the student page that are not steps:
 //
-// - 오류 도우미 and Colab 작성: tabs on the left edge. Each shows its screen on top of whatever
+// - 오류 도우미 and 코드 작성 파일: tabs on the left edge. Each shows its screen on top of whatever
 //   step is open, as a drawer on the left: error feedback (#panel-feedback, src/feedback.js) and
 //   the new Colab file card (#colab-drawer, src/colab-step.js).
 //   The rest of the page stays usable, e.g. to copy code from a practice answer.
@@ -11,7 +11,7 @@
 // the tabs move to the right edge of the open drawer.
 const DRAWERS = [
   { key: 'feedback', tab: '#helper-tab', label: '#helper-tab-label', drawer: '#panel-feedback', close: '#helper-close', focus: '#fb-code', name: '오류 도우미' },
-  { key: 'colab', tab: '#colab-tab', label: '#colab-tab-label', drawer: '#colab-drawer', close: '#colab-close', focus: '#cb-who', name: 'Colab 작성' },
+  { key: 'colab', tab: '#colab-tab', label: '#colab-tab-label', drawer: '#colab-drawer', close: '#colab-close', focus: '#cb-who', name: '코드 작성 파일' },
 ]
 
 export function setupErrorHelper() {

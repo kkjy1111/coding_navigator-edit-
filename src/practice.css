@@ -12,6 +12,19 @@
   padding-right: 236px;
 }
 
+/* "개념별 문제풀기" with the total count on its right */
+.practice-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+/* the concept buttons sit under the intro and the hamster card */
+#pr-concepts {
+  margin-top: 18px;
+}
+
 .practice-top__main {
   min-width: 0;
 }
@@ -368,7 +381,7 @@
 .concept-tab:hover,
 .level-button:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .concept-tab[aria-pressed='true'] {
@@ -402,7 +415,7 @@
 
 .concept-tab:focus-visible,
 .level-button:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.45);
+  outline: 3px solid rgba(143, 128, 242, 0.45);
   outline-offset: 2px;
 }
 
@@ -499,7 +512,7 @@
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 12px;
   font-weight: 700;
 }
@@ -581,7 +594,7 @@
 
 .problem-hint summary {
   padding: 8px 12px;
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -604,6 +617,7 @@
 .answer__actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
 }
 
 .answer__result {
@@ -858,5 +872,79 @@
 
   .celebrate__close {
     width: 100%;
+  }
+}
+
+/* ---------- previous / next concept under the problems (practice.js renderNav) ---------- */
+
+.concept-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.concept-nav__button {
+  display: grid;
+  gap: 0;
+  padding: 7px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.concept-nav__button small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.concept-nav__button strong {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+
+.concept-nav__button:hover {
+  border-color: var(--primary);
+  box-shadow: 0 10px 22px -16px rgba(143, 128, 242, 0.8);
+  transform: translateY(-1px);
+}
+
+.concept-nav__button:focus-visible {
+  outline: 3px solid rgba(143, 128, 242, 0.35);
+  outline-offset: 2px;
+}
+
+/* the next concept stands out: that is where students go */
+.concept-nav__button--next {
+  margin-left: auto;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+  text-align: right;
+}
+
+.concept-nav__button--next small {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.concept-nav__end {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .concept-nav__button {
+    flex: 1;
   }
 }
